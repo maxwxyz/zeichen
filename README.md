@@ -4,7 +4,9 @@ Persönliches Nachschlagewerk für Sonderzeichen, Emoji, Schreibregeln und Textw
 
 ## Was kommt auf den Server?
 
-**Entpacke `dist/docs.zip` und lade seinen Inhalt direkt in den vorhandenen Serverordner `/docs/` hoch.** Danach liegt die Startdatei unter `/docs/index.html`. Das ZIP enthält zwölf Dateien.
+Das zuletzt als Release bereitgestellte **[docs.zip direkt herunterladen](https://github.com/maxwxyz/docs/releases/latest/download/docs.zip)**. Für deinen aktuellen Arbeitsstand erzeugt `make release` dieselbe Paketstruktur lokal.
+
+**Entpacke `docs.zip` und lade seinen Inhalt direkt in den vorhandenen Serverordner `/docs/` hoch.** Danach liegt die Startdatei unter `/docs/index.html`. Das ZIP enthält zwölf Dateien.
 
 ```text
 .htaccess
