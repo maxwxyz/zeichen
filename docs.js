@@ -1,0 +1,1002 @@
+// Zeichen & Regeln: tiles, copy on click, detail bar, favourites, theme and
+// search over characters, rules and the Unicode index. The tools are in tools.js.
+// keys.js provides the keyboard layout. The versioned search index also loads from file URLs.
+'use strict';
+
+// ===================== Data =====================
+
+// [character, German name, hint]. A hint marks the character as a wrong choice.
+const TILES = {
+  leer: [
+    ['\u00A0', 'Geschütztes Leerzeichen'], ['\u202F', 'Schmales geschütztes Leerzeichen'],
+    ['\u2009', 'Schmales Leerzeichen'], ['\u200A', 'Haarspatium'],
+    ['\u2002', 'Halbgeviert-Leerzeichen'], ['\u2003', 'Geviert-Leerzeichen'],
+    ['\u2007', 'Ziffernleerzeichen'], ['\u200B', 'Breitenloses Leerzeichen'],
+    ['\u2060', 'Wortverbinder'], ['\u00AD', 'Bedingter Trennstrich'], ['‑', 'Geschützter Bindestrich'],
+  ],
+  quotes: [
+    ['„', 'Deutsch, öffnend'], ['“', 'Deutsch, schließend'], ['‚', 'Deutsch einfach, öffnend'], ['‘', 'Deutsch einfach, schließend'],
+    ['»', 'Guillemet, öffnend (DE)'], ['«', 'Guillemet, schließend (DE)'], ['›', 'Guillemet einfach, öffnend (DE)'], ['‹', 'Guillemet einfach, schließend (DE)'],
+    ['“', 'Englisch, öffnend'], ['”', 'Englisch, schließend'], ['‘', 'Englisch einfach, öffnend'], ['’', 'Englisch einfach, schließend'],
+    ['"', 'Gerades Anführungszeichen', 'kein Anführungszeichen'], ["'", 'Gerades Hochkomma', 'kein Apostroph'],
+  ],
+  apos: [
+    ['’', 'Apostroph'], ['´', 'Akut', 'Akzent, kein Apostroph'], ['`', 'Gravis', 'Akzent, kein Apostroph'],
+    ['′', 'Strich, Minute, Fuß'], ['″', 'Doppelstrich, Sekunde, Zoll'],
+  ],
+  dash: [
+    ['-', 'Bindestrich (Tastatur)'], ['‑', 'Geschützter Bindestrich'], ['–', 'Halbgeviertstrich'], ['—', 'Geviertstrich'],
+    ['−', 'Minus'], ['‒', 'Ziffernstrich'], ['⁄', 'Bruchstrich'], ['/', 'Schrägstrich'],
+  ],
+  brackets: [
+    ['(', 'Runde Klammer auf'], [')', 'Runde Klammer zu'], ['[', 'Eckige Klammer auf'], [']', 'Eckige Klammer zu'],
+    ['{', 'Geschweifte Klammer auf'], ['}', 'Geschweifte Klammer zu'], ['⟨', 'Spitze Klammer auf'], ['⟩', 'Spitze Klammer zu'],
+    ['<', 'Kleiner als', 'keine Klammer'], ['|', 'Senkrechter Strich'], ['‖', 'Doppelter senkrechter Strich'], ['\\', 'Backslash'],
+  ],
+  punct: [
+    ['…', 'Auslassungspunkte'], ['•', 'Aufzählungspunkt'], ['·', 'Mittelpunkt'], ['◦', 'Aufzählung, hohl'],
+    ['‣', 'Aufzählung, Dreieck'], ['§', 'Paragraf'], ['¶', 'Absatzmarke'], ['†', 'Kreuz (gestorben)'],
+    ['‡', 'Doppelkreuz'], ['*', 'Sternchen'], ['⁂', 'Asterismus'], ['〃', 'Unterführungszeichen'],
+    ['¡', 'Umgekehrtes Ausrufezeichen'], ['¿', 'Umgekehrtes Fragezeichen'], ['‽', 'Interrobang'],
+  ],
+  letters: [
+    ['ẞ', 'Versal-Eszett'], ['ß', 'Eszett'], ['Æ', 'AE-Ligatur, groß'], ['æ', 'AE-Ligatur'], ['Œ', 'OE-Ligatur, groß'], ['œ', 'OE-Ligatur'],
+    ['Ø', 'O mit Strich'], ['ø', 'o mit Strich'], ['Å', 'A mit Ring'], ['ı', 'i ohne Punkt'], ['ª', 'Ordinalzeichen a'],
+    ['ﬁ', 'Ligatur fi', 'nicht von Hand setzen'],
+  ],
+  math: [
+    ['+', 'Plus'], ['−', 'Minus'], ['×', 'Mal (Kreuz)'], ['⋅', 'Mal (Punkt)'], [':', 'Geteilt, Verhältnis'],
+    ['÷', 'Geteilt (Obelus)', 'nach ISO vermeiden'], ['=', 'Gleich'], ['≠', 'Ungleich'], ['≈', 'Ungefähr gleich'],
+    ['≙', 'Entspricht'], ['≡', 'Identisch'], ['<', 'Kleiner'], ['>', 'Größer'], ['≤', 'Kleiner gleich'], ['≥', 'Größer gleich'],
+    ['≪', 'Viel kleiner'], ['≫', 'Viel größer'], ['±', 'Plus-minus'], ['∓', 'Minus-plus'], ['∞', 'Unendlich'],
+    ['√', 'Wurzel'], ['∑', 'Summe'], ['∏', 'Produkt'], ['∫', 'Integral'], ['∂', 'Partielle Ableitung'],
+    ['∆', 'Delta, Differenz'], ['∇', 'Nabla'], ['∝', 'Proportional'], ['∠', 'Winkel'], ['⊥', 'Senkrecht'],
+    ['∥', 'Parallel'], ['⌀', 'Durchmesser'], ['%', 'Prozent'], ['‰', 'Promille'], ['‱', 'Pro Zehntausend'],
+  ],
+  logic: [
+    ['∈', 'Element von'], ['∉', 'Kein Element von'], ['⊂', 'Echte Teilmenge'], ['⊆', 'Teilmenge'], ['∪', 'Vereinigung'],
+    ['∩', 'Schnittmenge'], ['∅', 'Leere Menge'], ['∀', 'Für alle'], ['∃', 'Es existiert'], ['¬', 'Nicht'],
+    ['∧', 'Und'], ['∨', 'Oder'], ['⇒', 'Daraus folgt'], ['⇔', 'Genau dann, wenn'], ['→', 'Pfeil, Abbildung'],
+    ['↦', 'Wird abgebildet auf'], ['ℕ', 'Natürliche Zahlen'], ['ℤ', 'Ganze Zahlen'], ['ℚ', 'Rationale Zahlen'],
+    ['ℝ', 'Reelle Zahlen'], ['ℂ', 'Komplexe Zahlen'],
+  ],
+  units: [
+    ['°', 'Grad'], ['′', 'Winkelminute'], ['″', 'Winkelsekunde'], ['µ', 'Mikro'], ['Ω', 'Ohm'],
+    ['²', 'Hoch 2'], ['³', 'Hoch 3'], ['Å', 'Ångström'],
+    ['℃', 'Grad Celsius als ein Zeichen', 'besser ° und C'], ['º', 'Ordinalzeichen o', 'kein Grad'],
+  ],
+  frac: [
+    ['½', 'Ein Halb'], ['⅓', 'Ein Drittel'], ['⅔', 'Zwei Drittel'], ['¼', 'Ein Viertel'], ['¾', 'Drei Viertel'],
+    ['⅕', 'Ein Fünftel'], ['⅛', 'Ein Achtel'], ['⅜', 'Drei Achtel'], ['⅝', 'Fünf Achtel'], ['⅞', 'Sieben Achtel'], ['⅒', 'Ein Zehntel'],
+  ],
+  money: [
+    ['€', 'Euro'], ['$', 'Dollar'], ['£', 'Pfund'], ['¥', 'Yen, Yuan'], ['¢', 'Cent'], ['₹', 'Rupie'], ['₽', 'Rubel'],
+    ['₺', 'Lira'], ['₩', 'Won'], ['₪', 'Schekel'], ['₿', 'Bitcoin'], ['¤', 'Währungszeichen allgemein'],
+  ],
+  legal: [
+    ['©', 'Copyright'], ['®', 'Eingetragene Marke'], ['™', 'Marke'], ['℠', 'Dienstleistungsmarke'], ['℗', 'Tonträger-Copyright'],
+    ['№', 'Nummer'], ['&', 'Und-Zeichen'], ['@', 'At-Zeichen'], ['#', 'Raute'], ['℅', 'Zu Händen'], ['※', 'Hinweis'],
+    ['✓', 'Häkchen'], ['✗', 'Kreuz'],
+  ],
+  keys: [
+    ['⌘', 'Befehl'], ['⌥', 'Wahl (Option)'], ['⇧', 'Umschalt'], ['⌃', 'Control'], ['⇪', 'Feststell'], ['⇥', 'Tab'],
+    ['⇤', 'Tab zurück'], ['↩', 'Zeilenschalter'], ['⏎', 'Eingabe'], ['⌫', 'Rückschritt'], ['⌦', 'Entfernen'],
+    ['⎋', 'Escape'], ['␣', 'Leertaste'], ['⏏', 'Auswerfen'], ['⇞', 'Seite hoch'], ['⇟', 'Seite runter'],
+    ['↖', 'Pos1'], ['↘', 'Ende'], ['⊞', 'Windows-Taste'],
+  ],
+};
+
+const CHIPS = {
+  arrows: '← → ↑ ↓ ↔ ↕ ↖ ↗ ↘ ↙ ⇐ ⇒ ⇑ ⇓ ⇔ ⇕ ⟵ ⟶ ⟷ ⟸ ⟹ ⟺ ↩ ↪ ↺ ↻ ↰ ↱ ↲ ↳ ↴ ↵ ⇄ ⇅ ⇆ ⇇ ⇉ ⇊ ⇈ ↯ ➔ ➜ ➝ ➞ ➟ ➠ ➡ ➤ ➥ ➦ ▶ ◀ ▲ ▼ ▸ ◂ ▴ ▾ ☚ ☛ ☜ ☞ ☝ ☟',
+  checks: '✓ ✔ ✗ ✘ ✕ ✖ ☐ ☑ ☒ ● ○ ◉ ◎ ■ □ ▪ ▫ ◆ ◇ ▲ △ ▼ ▽ ★ ☆ ✦ ✧ ✱ ✳ ❖ ♠ ♣ ♥ ♦ ♤ ♧ ♡ ♢',
+  emoji: '✅ ❌ ⚠️ ❗ ❓ 👍 👎 👏 🙏 🙌 💪 👀 🎉 ✨ 🔥 💡 📌 📎 🔗 📅 ⏰ ⏳ ✉️ 📞 💬 📝 📄 📁 🔒 🔑 ⚙️ 🛠️ 🚀 📈 📉 💰 🏠 🚗 ✈️ ☕ 🍻 ❤️ 😊 😉 😂 🤔 😅 🙈 🤷 👋 🇩🇪 🇪🇺',
+  general: '☺ ☹ ☻ ✉ ✆ ☎ ✂ ✎ ✏ ✐ ⚠ ⚡ ☀ ☁ ☂ ☃ ❄ ☕ ⌚ ⌛ ⏳ ⚙ ⚒ ⚓ ⚑ ⚐ ✈ ☢ ☣ ♻ ♲ ♿ ⚕ ☮ ☯ ✝ ✡ ☪ ♀ ♂ ⚥ ⚭ ⚮ ♩ ♪ ♫ ♬ ❦ ❧ ❝ ❞ ❛ ❜',
+  circled: '⓪ ① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨ ⑩ ⑪ ⑫ ⑬ ⑭ ⑮ ⑯ ⑰ ⑱ ⑲ ⑳ ⓿ ❶ ❷ ❸ ❹ ❺ ❻ ❼ ❽ ❾ ❿ Ⓐ Ⓑ Ⓒ Ⓓ Ⓔ Ⓕ Ⓖ Ⓗ Ⓘ Ⓙ Ⓚ Ⓛ Ⓜ Ⓝ Ⓞ Ⓟ Ⓠ Ⓡ Ⓢ Ⓣ Ⓤ Ⓥ Ⓦ Ⓧ Ⓨ Ⓩ ⓐ ⓑ ⓒ ⓓ ⓔ ⓕ ⓖ ⓗ ⓘ ⓙ ⓚ ⓛ ⓜ ⓝ ⓞ ⓟ ⓠ ⓡ ⓢ ⓣ ⓤ ⓥ ⓦ ⓧ ⓨ ⓩ',
+  roman: 'Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ Ⅵ Ⅶ Ⅷ Ⅸ Ⅹ Ⅺ Ⅻ Ⅼ Ⅽ Ⅾ Ⅿ ⅰ ⅱ ⅲ ⅳ ⅴ ⅵ ⅶ ⅷ ⅸ ⅹ ⅺ ⅻ ⅼ ⅽ ⅾ ⅿ',
+  sup: '⁰ ¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ⁺ ⁻ ⁼ ⁽ ⁾ ⁿ ⁱ ₀ ₁ ₂ ₃ ₄ ₅ ₆ ₇ ₈ ₉ ₊ ₋ ₌ ₍ ₎ ₐ ₑ ₒ ₓ',
+  greek: 'Α Β Γ Δ Ε Ζ Η Θ Ι Κ Λ Μ Ν Ξ Ο Π Ρ Σ Τ Υ Φ Χ Ψ Ω α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ ς τ υ φ χ ψ ω ϑ ϕ ϵ',
+  smallcaps: 'ᴀ ʙ ᴄ ᴅ ᴇ ꜰ ɢ ʜ ɪ ᴊ ᴋ ʟ ᴍ ɴ ᴏ ᴘ ꞯ ʀ ꜱ ᴛ ᴜ ᴠ ᴡ ʏ ᴢ',
+  fraktur: '𝔄 𝔅 ℭ 𝔇 𝔈 𝔉 𝔊 ℌ ℑ 𝔍 𝔎 𝔏 𝔐 𝔑 𝔒 𝔓 𝔔 ℜ 𝔖 𝔗 𝔘 𝔙 𝔚 𝔛 𝔜 ℨ 𝔞 𝔟 𝔠 𝔡 𝔢 𝔣 𝔤 𝔥 𝔦 𝔧 𝔨 𝔩 𝔪 𝔫 𝔬 𝔭 𝔮 𝔯 𝔰 𝔱 𝔲 𝔳 𝔴 𝔵 𝔶 𝔷',
+  script: '𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 ℋ ℐ 𝒥 𝒦 ℒ ℳ 𝒩 𝒪 𝒫 𝒬 ℛ 𝒮 𝒯 𝒰 𝒱 𝒲 𝒳 𝒴 𝒵 𝒶 𝒷 𝒸 𝒹 ℯ 𝒻 ℊ 𝒽 𝒾 𝒿 𝓀 𝓁 𝓂 𝓃 ℴ 𝓅 𝓆 𝓇 𝓈 𝓉 𝓊 𝓋 𝓌 𝓍 𝓎 𝓏',
+  double: '𝔸 𝔹 ℂ 𝔻 𝔼 𝔽 𝔾 ℍ 𝕀 𝕁 𝕂 𝕃 𝕄 ℕ 𝕆 ℙ ℚ ℝ 𝕊 𝕋 𝕌 𝕍 𝕎 𝕏 𝕐 ℤ 𝟘 𝟙 𝟚 𝟛 𝟜 𝟝 𝟞 𝟟 𝟠 𝟡',
+  accents: 'À Á Â Ã Ä Å Ā Ă Ą Ç Ć Ĉ Ċ Č Ď Đ È É Ê Ë Ē Ĕ Ė Ę Ě Ĝ Ğ Ġ Ģ Ĥ Ħ Ì Í Î Ï Ĩ Ī Ĭ Į İ Ĵ Ķ Ĺ Ļ Ľ Ł Ñ Ń Ņ Ň Ò Ó Ô Õ Ö Ō Ŏ Ő Ŕ Ŗ Ř Ś Ŝ Ş Š Ș Ţ Ť Ț Ŧ Ù Ú Û Ü Ũ Ū Ŭ Ů Ű Ų Ŵ Ý Ŷ Ÿ Ź Ż Ž à á â ã ä å ā ă ą ç ć ĉ ċ č ď đ è é ê ë ē ĕ ė ę ě ĝ ğ ġ ģ ĥ ħ ì í î ï ĩ ī ĭ į ĵ ķ ĺ ļ ľ ł ñ ń ņ ň ò ó ô õ ö ō ŏ ő ŕ ŗ ř ś ŝ ş š ș ţ ť ț ŧ ù ú û ü ũ ū ŭ ů ű ų ŵ ý ŷ ÿ ź ż ž ð þ Ð Þ',
+  upside: 'ɐ q ɔ p ǝ ɟ ƃ ɥ ı ɾ ʞ ꞁ ɯ u o d b ɹ s ʇ n ʌ ʍ x ʎ z ∀ ꓭ Ɔ ꓷ Ǝ Ⅎ ⅁ H I ſ ꓘ ꓶ W N O Ԁ Ꝺ ꓤ S ꓕ ∩ Λ M X ⅄ Z ¡ ¿ ˙',
+};
+
+// The favourites. Changes on the page are kept in this browser only (Safari drops
+// them after seven days without a visit); "Liste kopieren" gives the line to paste here.
+const DEFAULT_FAVS = ['\u00A0', '\u202F', '„', '“', '‚', '‘', '»', '«', '”', '’', '–', '—', '−', '…', '•', '×', '⋅', '±', '≈', '≠', '≤', '≥', '°', '€', '⌀'];
+
+// Search words (folded, see fold()) -> parts of the English Unicode names.
+const SYN = {
+  marks: ['mark'], quotes: ['quotation'], arrows: ['arrow'], spaces: ['space'],
+  brackets: ['bracket', 'parenthesis'], nonbreaking: ['no break', 'non breaking'],
+  pfeil: ['arrow'], links: ['left'], rechts: ['right'], oben: ['up', 'upper'], unten: ['down', 'lower'],
+  hoch: ['up', 'superscript'], doppelt: ['double'], einfach: ['single'], herz: ['heart'], stern: ['star', 'asterisk'],
+  kreis: ['circle'], eingekreist: ['circled'], kreuz: ['cross', 'x mark', 'dagger', 'ballot x'], haken: ['check'], hakchen: ['check'],
+  kastchen: ['ballot box'], quadrat: ['square'], dreieck: ['triangle'], raute: ['diamond', 'number sign'],
+  punkt: ['dot', 'bullet', 'full stop'], strich: ['dash', 'line', 'stroke', 'hyphen'], bindestrich: ['hyphen'],
+  gedankenstrich: ['en dash'], minus: ['minus'], plus: ['plus'], mal: ['multiplication', 'dot operator'],
+  geteilt: ['division'], gleich: ['equal'], ungleich: ['not equal'], ungefahr: ['almost equal'], kleiner: ['less'],
+  grosser: ['greater'], wurzel: ['root'], summe: ['summation'], unendlich: ['infinity'], winkel: ['angle'], grad: ['degree'],
+  prozent: ['percent'], promille: ['per mille'], bruch: ['fraction'], halfte: ['one half'], viertel: ['quarter'], drittel: ['third'],
+  anfuhrungszeichen: ['quotation'], gansefusschen: ['quotation'], zitat: ['quotation'], apostroph: ['apostrophe'],
+  klammer: ['bracket', 'parenthesis'], leerzeichen: ['space'], schragstrich: ['solidus', 'slash'],
+  fragezeichen: ['question'], ausrufezeichen: ['exclamation'], komma: ['comma'], doppelpunkt: ['colon'],
+  unterstrich: ['low line'], akzent: ['acute', 'grave', 'accent'], umlaut: ['diaeresis'], griechisch: ['greek'],
+  kyrillisch: ['cyrillic'], hochgestellt: ['superscript'], tiefgestellt: ['subscript'], romisch: ['roman numeral'],
+  ziffer: ['digit'], null: ['zero'], eins: ['one'], zwei: ['two'], drei: ['three'], vier: ['four'], funf: ['five'],
+  fraktur: ['fraktur', 'black-letter'], schreibschrift: ['script'], wahrung: ['currency', 'sign'], geld: ['money', 'banknote'],
+  pfund: ['pound'], marke: ['trade mark', 'registered'], paragraf: ['section sign'], absatz: ['pilcrow'],
+  tastatur: ['keyboard'], taste: ['key'], befehl: ['place of interest'], umschalt: ['upwards white arrow'],
+  gesicht: ['face'], lachen: ['grinning', 'joy', 'laughing'], lacheln: ['smiling'], traurig: ['sad', 'frowning', 'crying'],
+  weinen: ['crying'], wutend: ['angry', 'pouting'], zwinkern: ['wink'], kuss: ['kiss'], liebe: ['love', 'heart'],
+  daumen: ['thumbs'], hand: ['hand'], finger: ['finger', 'index'], winken: ['waving'], klatschen: ['clapping'],
+  beten: ['folded hands'], auge: ['eye'], augen: ['eyes'], feuer: ['fire'], blitz: ['lightning', 'high voltage'],
+  sonne: ['sun'], mond: ['moon'], wolke: ['cloud'], regen: ['rain', 'umbrella'], schnee: ['snow'], baum: ['tree'],
+  blume: ['flower', 'blossom'], katze: ['cat'], hund: ['dog'], vogel: ['bird'], fisch: ['fish'], pferd: ['horse'],
+  kaffee: ['hot beverage'], bier: ['beer'], wein: ['wine'], kuchen: ['cake'], auto: ['automobile'], fahrrad: ['bicycle'],
+  zug: ['train'], flugzeug: ['airplane'], rakete: ['rocket'], haus: ['house'], uhr: ['clock', 'watch'],
+  kalender: ['calendar'], brief: ['envelope'], telefon: ['telephone'], handy: ['mobile phone'], buch: ['book'],
+  stift: ['pencil', 'pen'], schere: ['scissors'], schloss: ['lock'], schlussel: ['key'], glocke: ['bell'],
+  musik: ['music', 'note'], lampe: ['bulb'], idee: ['light bulb'], werkzeug: ['hammer', 'wrench'], zahnrad: ['gear'],
+  warnung: ['warning'], achtung: ['warning'], verboten: ['prohibited', 'no entry'], richtig: ['check mark'],
+  falsch: ['cross mark'], flagge: ['flag'], pokal: ['trophy'], geschenk: ['gift'], feier: ['party', 'confetti'],
+  schach: ['chess'], wurfel: ['die'], mannlich: ['male'], weiblich: ['female'], schwarz: ['black'], weiss: ['white'],
+  rot: ['red'], blau: ['blue'], grun: ['green'], gelb: ['yellow'], lila: ['purple'], braun: ['brown'],
+};
+
+// What people type for a symbol (lower case).
+const ALIAS = {
+  '+-': '±', '+/-': '±', '+.': '±', '-+': '∓', '!=': '≠', '=/=': '≠', '<>': '≠', '/=': '≠', '<=': '≤', '>=': '≥',
+  '~': '≈', '~=': '≈', '=~': '≈', '==': '≡', '<<': '≪«', '>>': '≫»', '->': '→', '<-': '←', '<->': '↔', '=>': '⇒',
+  '<=>': '⇔', '...': '…', '..': '…', '--': '–', '---': '—', '-': '‑–—−', 'x': '×', '*': '×⋅•', '.': '⋅·•…',
+  '(c)': '©', '(r)': '®', '(tm)': '™', 'tm': '™', '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '1/8': '⅛',
+  '^2': '²', '^3': '³', '^o': '°', 'deg': '°', 'inf': '∞', 'sqrt': '√', 'pi': 'π', 'mu': 'µμ', 'micro': 'µ',
+  'ohm': 'Ω', 'eur': '€', 'ss': 'ßẞ', 'sz': 'ßẞ', '"': '„“”»«', "'": '’‚‘', ',,': '„', 'nbsp': '\u00A0', 'shy': '\u00AD',
+  'zwsp': '\u200B', 'dagger': '†', 'section': '§', 'para': '§¶', 'no': '№',
+};
+
+// LaTeX for characters whose code is not plain text. Greek and accents are derived below.
+const LATEX = {
+  '\u00A0': '~', '\u202F': '\\,', '\u2009': '\\,', '\u00AD': '\\-', '„': '\\glqq{}', '“': '\\grqq{}', '‚': '\\glq{}',
+  '‘': '\\grq{}', '»': '\\frqq{}', '«': '\\flqq{}', '›': '\\frq{}', '‹': '\\flq{}', '”': "''", '’': "'",
+  '–': '--', '—': '---', '−': '$-$', '…': '\\dots', '•': '\\textbullet{}', '·': '\\textperiodcentered{}', '§': '\\S{}',
+  '¶': '\\P{}', '†': '\\dag{}', '‡': '\\ddag{}', '©': '\\textcopyright{}', '®': '\\textregistered{}', '™': '\\texttrademark{}',
+  '€': '\\texteuro{}', '£': '\\pounds{}', '°': '\\textdegree{}', 'µ': '\\textmu{}', '‰': '\\textperthousand{}',
+  '½': '\\textonehalf{}', '¼': '\\textonequarter{}', '¾': '\\textthreequarters{}', 'ß': '\\ss{}', 'ẞ': '\\SS{}',
+  'æ': '\\ae{}', 'Æ': '\\AE{}', 'œ': '\\oe{}', 'Œ': '\\OE{}', 'ø': '\\o{}', 'Ø': '\\O{}', 'å': '\\aa{}', 'Å': '\\AA{}',
+  'ı': '\\i{}', '¡': '!`', '¿': '?`', '&': '\\&', '%': '\\%', '#': '\\#', '$': '\\$', '_': '\\_', '{': '\\{', '}': '\\}',
+  '\\': '\\textbackslash{}', '|': '\\textbar{}', '×': '$\\times$', '⋅': '$\\cdot$', '÷': '$\\div$', '±': '$\\pm$',
+  '∓': '$\\mp$', '≠': '$\\neq$', '≈': '$\\approx$', '≡': '$\\equiv$', '≤': '$\\leq$', '≥': '$\\geq$', '≪': '$\\ll$',
+  '≫': '$\\gg$', '∞': '$\\infty$', '√': '$\\sqrt{}$', '∑': '$\\sum$', '∏': '$\\prod$', '∫': '$\\int$', '∂': '$\\partial$',
+  '∆': '$\\Delta$', '∇': '$\\nabla$', '∝': '$\\propto$', '∠': '$\\angle$', '⊥': '$\\perp$', '∥': '$\\parallel$',
+  '∈': '$\\in$', '∉': '$\\notin$', '⊂': '$\\subset$', '⊆': '$\\subseteq$', '∪': '$\\cup$', '∩': '$\\cap$', '∅': '$\\emptyset$',
+  '∀': '$\\forall$', '∃': '$\\exists$', '¬': '$\\neg$', '∧': '$\\land$', '∨': '$\\lor$', '⇒': '$\\Rightarrow$',
+  '⇔': '$\\Leftrightarrow$', '⇐': '$\\Leftarrow$', '→': '$\\rightarrow$', '←': '$\\leftarrow$', '↔': '$\\leftrightarrow$',
+  '↦': '$\\mapsto$', '↑': '$\\uparrow$', '↓': '$\\downarrow$', 'ℕ': '$\\mathbb{N}$', 'ℤ': '$\\mathbb{Z}$', 'ℚ': '$\\mathbb{Q}$',
+  'ℝ': '$\\mathbb{R}$', 'ℂ': '$\\mathbb{C}$', '′': "$'$", '″': "$''$", '⟨': '$\\langle$', '⟩': '$\\rangle$', '‖': '$\\|$',
+  '²': '\\textsuperscript{2}', '³': '\\textsuperscript{3}', 'Ω': '$\\Omega$', 'φ': '$\\varphi$', 'ϕ': '$\\phi$',
+  'ε': '$\\varepsilon$', 'ϵ': '$\\epsilon$', 'ϑ': '$\\vartheta$', 'ς': '$\\varsigma$', 'ο': 'o', 'ℓ': '$\\ell$',
+  '✓': '$\\checkmark$', '★': '$\\star$', '⌀': '\\diameter{} (wasysym)',
+};
+const LATEX_ACCENT = { '́': "\\'", '̀': '\\`', '̂': '\\^', '̈': '\\"', '̃': '\\~', '̄': '\\=',
+  '̇': '\\.', '̧': '\\c', '̌': '\\v', '̆': '\\u', '̊': '\\r', '̋': '\\H', '̨': '\\k' };
+const GREEK_CAPS = ['gamma', 'delta', 'theta', 'lamda', 'xi', 'pi', 'sigma', 'upsilon', 'phi', 'psi', 'omega'];
+
+// Windows-1252 0x80–0x9F, for Alt+0nnn codes.
+const CP1252 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ';
+// Labels for characters that would be invisible.
+const INVISIBLE = {
+  ' ': 'SPACE', '\u00A0': 'NBSP', '\u202F': 'NNBSP', '\u2009': 'THIN', '\u200A': 'HAIR', '\u2002': 'EN', '\u2003': 'EM',
+  ' ': '1/3', ' ': '1/4', ' ': '1/6', '\u2007': 'FIG', ' ': 'PUNC', '\u200B': 'ZWSP', '\u200C': 'ZWNJ',
+  '\u200D': 'ZWJ', '\u2060': 'WJ', '\u00AD': 'SHY', '\uFEFF': 'BOM', ' ': 'MATH', '\u3000': 'IDEO', '\t': 'TAB',
+};
+
+// Characters that are easily mixed up; a search for one shows the others.
+const CONFUSABLE = ['-‐‑‒–—―−⁃﹣－', '\'’‘‚‛′ʼ`´', '"“”„‟″〃«»', ' \u00A0\u202F\u2009\u200A\u2002\u2003\u2007\u200B\u2060',
+  '.·⋅•∙‧・', 'x×✕✗╳⨯', '*∗⁎✱✳', '°º˚⁰∘', 'µμ', 'ΩΩ', 'Ø⌀∅ø', '|‖¦∣ǀ', '/⁄∕⧸', '~≈∼〜≃', '<‹⟨〈', '>›⟩〉', '…⋯', '!¡ǃ', '?¿'];
+
+// ===================== Helpers =====================
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cps = s => [...s].map(c => c.codePointAt(0));
+const hex = n => n.toString(16).toUpperCase().padStart(4, '0');
+const segmenter = 'Segmenter' in Intl ? new Intl.Segmenter('de', { granularity: 'grapheme' }) : null;
+const graphemes = s => segmenter ? [...segmenter.segment(s)].map(x => x.segment) : [...s];
+// Lower case without accents, ß as ss, ä/ae as a: "groesse", "größe" and "grosse" are the same word.
+const fold = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/([aou])e/g, '$1');
+// Matches at a word start; "arrow" does not find "narrow".
+const atWord = (hay, term) => (' ' + hay.replace(/[-,()/]/g, ' ')).includes(' ' + term);
+const shown = c => INVISIBLE[c] ? `<span class="inv">${INVISIBLE[c]}</span>` : esc(/^\p{M}$/u.test(c) ? '◌' + c : c);
+const store = {
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } },
+};
+
+const DE = new Map();    // character -> German name
+const HINT = new Map();  // character -> why not to use it
+for (const list of Object.values(TILES)) for (const [c, name, hint] of list) {
+  if (!DE.has(c)) DE.set(c, name);
+  if (hint) HINT.set(c, hint);
+}
+let INDEX = null;        // code point -> [cp, English name, HTML entity]
+let ROWS = null;
+const enName = c => (INDEX && cps(c).length === 1 && INDEX.get(c.codePointAt(0))?.[1]) || '';
+const emojiIndex = new Map();
+const nameOf = c => DE.get(c) || emojiIndex.get(c)?.label || (enName(c) ? enName(c)[0].toUpperCase() + enName(c).slice(1) : 'U+' + cps(c).map(hex).join(' '));
+
+// ===================== Codes =====================
+
+function winCode(c) {
+  if (c.length !== 1) return '';
+  const i = CP1252.indexOf(c), n = c.charCodeAt(0);
+  if (i >= 0 && !/[\u0081\u008D\u008F\u0090\u009D]/.test(c)) return 'Alt 0' + (128 + i);
+  return n >= 0xA0 && n <= 0xFF ? 'Alt 0' + n : '';
+}
+const macCode = c => (typeof MAC !== 'undefined' && MAC[c]) || '';
+function latex(c) {
+  if (LATEX[c]) return LATEX[c];
+  if (/^[A-Za-z0-9 .,;:!?()\[\]+=\/<>*@'"-]$/.test(c)) return '';
+  const m = enName(c).match(/^greek (small|capital) letter (\w+)$/);
+  if (m) {
+    const g = m[2] === 'lamda' ? 'lambda' : m[2];
+    if (m[1] === 'small') return g === 'omicron' ? 'o' : `$\\${g}$`;
+    return GREEK_CAPS.includes(m[2]) ? `$\\${g[0].toUpperCase() + g.slice(1)}$` : '';
+  }
+  const [base, mark] = c.normalize('NFD');
+  if (mark && LATEX_ACCENT[mark] && c.normalize('NFD').length === 2) {
+    const b = base === 'i' ? '\\i' : base;
+    return /[a-z]$/.test(LATEX_ACCENT[mark]) ? `${LATEX_ACCENT[mark]}{${b}}` : `${LATEX_ACCENT[mark]}${b}`;
+  }
+  return '';
+}
+function codes(c) {
+  const list = cps(c), row = list.length === 1 && INDEX ? INDEX.get(list[0]) : null;
+  const out = [['Unicode', list.map(n => 'U+' + hex(n)).join(' ')]];
+  if (row && row[2]) out.push(['HTML', row[2]]);
+  out.push(['HTML', list.map(n => `&#${n};`).join('')]);
+  const tex = latex(c);
+  if (tex) out.push(['LaTeX', tex]);
+  out.push(['CSS', list.map(n => '\\' + hex(n)).join('')], ['JS', list.map(n => n > 0xFFFF ? `\\u{${hex(n)}}` : `\\u${hex(n)}`).join('')]);
+  if (list.length === 1 && list[0] < 128) out.push(['ASCII', String(list[0])]);
+  if (macCode(c)) out.push(['Mac', macCode(c)]);
+  if (winCode(c)) out.push(['Windows', winCode(c)]);
+  else if (list.length === 1) out.push(['Word', hex(list[0]) + ' Alt X']);
+  return out;
+}
+
+// ===================== Rendering =====================
+
+const TONES = ['Alle Hauttöne', 'Hell', 'Mittelhell', 'Mittel', 'Mitteldunkel', 'Dunkel', 'Standardfarbe'];
+let preferredTone = store.get('docsEmojiTone', 0);
+if (!Number.isInteger(preferredTone) || !TONES[preferredTone]) preferredTone = 0;
+function toneControl() {
+  return `<label class="tone">Hautton <select data-tone>${TONES.map((name, i) =>
+    `<option value="${i}"${preferredTone === i ? ' selected' : ''}>${i ? '👋' + (i <= 5 ? String.fromCodePoint(0x1F3FA + i) : '') + ' ' : ''}${name}</option>`).join('')}</select></label>`;
+}
+function preferredGlyph(glyph) {
+  const family = emojiIndex.get(glyph)?.family;
+  if (!preferredTone || preferredTone === 6 || !family || family[0] !== glyph) return glyph;
+  const modifier = String.fromCodePoint(0x1F3FA + preferredTone);
+  return family.find(c => {
+    const tones = c.match(/\p{Emoji_Modifier}/gu);
+    return tones?.every(t => t === modifier);
+  }) || glyph;
+}
+function renderEmojiSet() {
+  $('[data-chips="emoji"]').innerHTML = CHIPS.emoji.split(' ').map(preferredGlyph).map(chipHTML).join('');
+}
+
+function savedChars(key, fallback = []) {
+  const list = store.get(key, fallback);
+  return Array.isArray(list) ? [...new Set(list.filter(c => typeof c === 'string' && c.length))] : [...fallback];
+}
+function savedCounts() {
+  const value = store.get('docsCounts', {});
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+let favs = savedChars('docsFavs', DEFAULT_FAVS);
+const isFav = c => favs.includes(c);
+
+function tileHTML(c, name = nameOf(c)) {
+  const hint = HINT.get(c);
+  const key = hint || macCode(c) || winCode(c) || 'U+' + cps(c).map(hex).join(' ');
+  return `<button type="button" class="tile${hint ? ' bad' : ''}${isFav(c) ? ' fav' : ''}" data-c="${esc(c)}">` +
+    `<span class="g">${shown(c)}</span><span class="n">${esc(name)}</span><span class="k">${esc(key)}</span></button>`;
+}
+const chipHTML = c => `<button type="button" class="chip${isFav(c) ? ' fav' : ''}" data-c="${esc(c)}" aria-label="${esc(nameOf(c))}" title="${esc(nameOf(c))}">${shown(c)}</button>`;
+
+function renderSets() {
+  $$('[data-tiles]').forEach(el => {
+    el.className = 'tiles';
+    // A character in two sets (German “ and English “) keeps the name of each set.
+    el.innerHTML = TILES[el.dataset.tiles].map(([c, name]) => tileHTML(c, name)).join('');
+  });
+  $$('[data-chips]').forEach(el => { el.className = 'chips'; el.innerHTML = CHIPS[el.dataset.chips].split(' ').map(chipHTML).join(''); });
+  $('[data-tone-control]').innerHTML = toneControl();
+  renderEmojiSet();
+  renderFavs();
+  renderRecent();
+}
+function renderFavs() {
+  $('#favtiles').innerHTML = favs.length ? favs.map(c => tileHTML(c)).join('')
+    : '<p class="empty">Noch keine Favoriten. Ein Zeichen anklicken und unten ☆ wählen.</p>';
+}
+// Most copied first, recent ones break ties.
+function renderRecent() {
+  const counts = savedCounts(), recent = savedChars('docsRecent');
+  const list = recent.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0)).slice(0, 18);
+  $('#recent').innerHTML = list.length ? list.map(chipHTML).join('') : '<p class="note">Noch nichts kopiert</p>';
+}
+function markFavs() { $$('[data-c]').forEach(el => el.classList.toggle('fav', isFav(el.dataset.c) && !el.closest('#favtiles, .ex'))); }
+
+// Special characters inside the examples become copyable spans.
+const PLAIN = /[\p{L}\p{N} .,;:!?()\[\]'"&+=\/*#%@]/u;
+function markExamples() {
+  $$('.ex .y, .ex .n').forEach(span => {
+    const walk = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walk.nextNode()) nodes.push(walk.currentNode);
+    nodes.forEach(node => {
+      if (![...node.data].some(ch => !PLAIN.test(ch))) return;
+      const frag = document.createDocumentFragment();
+      for (const ch of node.data) {
+        if (PLAIN.test(ch)) { frag.append(ch); continue; }
+        const s = document.createElement('button');
+        s.type = 'button';
+        s.className = 'sp';
+        s.dataset.c = ch;
+        s.title = nameOf(ch);
+        s.setAttribute('aria-label', s.title + ' kopieren');
+        s.textContent = ch;
+        frag.append(s);
+      }
+      node.replaceWith(frag);
+    });
+  });
+}
+
+// ===================== Detail bar, copy, favourites =====================
+
+const detail = $('#detail');
+let current = null;
+let hoverTimer, detailTrigger;
+
+function showDetail(c, trigger) {
+  if (trigger) detailTrigger = trigger;
+  current = c;
+  const hint = HINT.get(c), en = enName(c), de = DE.get(c);
+  const rules = rulesForChar(c).slice(0, 3);
+  const aliases = emojiIndex.get(c)?.aliases;
+  const sources = { apple: 'Apple', samsung: 'Samsung Community', windows: 'Windows', teams: 'Teams', discord: 'Discord', github: 'GitHub', slack: 'Slack', emoticon: 'Emoticon', de: 'Deutsche Suchbegriffe' };
+  const names = aliases ? Object.entries(aliases).map(([key, terms]) =>
+    `<div><b>${sources[key]}</b> ${esc(terms.join(', '))}</div>`).join('') : '';
+  detail.querySelector('.dbody').innerHTML =
+    `<button type="button" class="dg" data-copy="${esc(c)}" aria-label="${esc(nameOf(c))} kopieren" title="Zeichen kopieren">${shown(c)}</button>` +
+    `<div class="dname">${esc(nameOf(c))}${de && en ? `<small>${esc(en)}</small>` : ''}${hint ? `<em>${esc(hint)}</em>` : ''}</div>` +
+    `<div class="dactions"><button type="button" class="pill star" aria-pressed="${isFav(c)}">${isFav(c) ? '★ Favorit' : '☆ Favorit'}</button>` +
+    `<button type="button" class="pill similar">Ähnliche</button><button type="button" class="pill" data-copy="${esc(linkTo(c))}">Link</button>` +
+    `<button type="button" class="pill close" aria-label="Schließen">×</button></div>` +
+    `<div class="codes">${codes(c).map(([k, v]) => `<button type="button" class="pill" data-copy="${esc(v)}"><span>${k}</span><code>${esc(v)}</code></button>`).join('')}` +
+    rules.map(u => `<a class="pill" href="#${u.el.id}" data-go="${u.el.id}"><span>Regel</span>${esc(u.short)}</a>`).join('') + '</div>' +
+    (names ? `<details class="emoji-names"><summary>Suchnamen</summary>${names}</details>` : '');
+  detail.classList.add('on');
+  $$('.sel').forEach(el => el.classList.remove('sel'));
+  if (detailTrigger?.dataset.c === c) detailTrigger.classList.add('sel');
+}
+function hideDetail(restoreFocus = false) {
+  clearTimeout(hoverTimer);
+  if (restoreFocus && detail.contains(document.activeElement)) {
+    const source = detailTrigger?.isConnected && detailTrigger.getClientRects().length ? detailTrigger : input;
+    source.focus({ preventScroll: true });
+  }
+  detailTrigger?.classList.remove('sel');
+  detail.classList.remove('on');
+  detailTrigger = null;
+  current = null;
+}
+// Direct links: …/docs/#U+2013 opens the details of that character.
+const linkTo = c => new URL('#U+' + cps(c).map(hex).join('-'), location.href).href;
+function openFromHash() {
+  const m = location.hash.match(/^#U\+([0-9A-F]{2,6}(?:-[0-9A-F]{2,6})*)$/i);
+  if (m) {
+    const chars = decodeSequence(m[1].split('-'));
+    if (chars) showDetail(chars);
+  }
+}
+addEventListener('hashchange', openFromHash);
+
+const toast = $('#toast');
+let toastTimer;
+function say(text) {
+  toast.textContent = text;
+  toast.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('on'), 1400);
+}
+async function writeClipboard(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* older browsers */ }
+  const ta = Object.assign(document.createElement('textarea'), { value: text });
+  ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.append(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+// Formatted copy (italic, superscript) for Word, PowerPoint and mail, with plain text as fallback.
+async function writeRich(html, text) {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+    return true;
+  } catch (e) { return writeClipboard(text); }
+}
+function recordCopy(c) {
+  store.set('docsRecent', [c, ...savedChars('docsRecent').filter(x => x !== c)].slice(0, 40));
+  const counts = savedCounts();
+  counts[c] = (counts[c] || 0) + 1;
+  store.set('docsCounts', counts);
+  renderRecent();
+}
+async function copyChar(el) {
+  const c = el.dataset.c;
+  const ok = await writeClipboard(c);
+  if (!ok) { say('Kopieren nicht möglich'); showDetail(c, el); return; }
+  el.classList.add('copied');
+  setTimeout(() => el.classList.remove('copied'), 700);
+  say(`${INVISIBLE[c] ? nameOf(c) : c} kopiert`);
+  recordCopy(c);
+  showDetail(c, el);
+}
+function toggleFav(c) {
+  favs = isFav(c) ? favs.filter(x => x !== c) : [...favs, c];
+  store.set('docsFavs', favs);
+  renderFavs();
+  markFavs();
+  showDetail(c);
+}
+function goTo(id) {
+  clearSearch();
+  const el = document.getElementById(id);
+  if (!el) return;
+  hideDetail();
+  el.tabIndex = -1;
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: 'center' });
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+document.addEventListener('change', e => {
+  if (!e.target.matches('[data-tone]')) return;
+  const inResults = !!e.target.closest('#results');
+  preferredTone = Number(e.target.value);
+  store.set('docsEmojiTone', preferredTone);
+  $('[data-tone-control] select').value = String(preferredTone);
+  renderEmojiSet();
+  emojiLimit = EMOJI_PAGE;
+  runSearch();
+  if (inResults) $('#results [data-tone]')?.focus();
+});
+
+document.addEventListener('click', async e => {
+  const t = e.target;
+  const go = t.closest('[data-go]');
+  if (go) {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      goTo(go.dataset.go);
+    }
+    return;
+  }
+  const code = t.closest('[data-copy]');
+  if (code) {
+    const v = code.dataset.copy, ok = code.dataset.html ? await writeRich(code.dataset.html, v) : await writeClipboard(v);
+    if (ok && code.classList.contains('dg')) recordCopy(v);
+    say(!ok ? 'Kopieren nicht möglich' : [...v].length > 24 || !v.trim() ? 'Kopiert' : `${v} kopiert`);
+    return;
+  }
+  if (t.closest('.star')) { toggleFav(current); $('.star').focus({ preventScroll: true }); return; }
+  if (t.closest('.similar')) { rulesOnly.checked = false; input.value = current; runSearch(); loadIndex().then(runSearch); window.scrollTo({ top: 0 }); return; }
+  if (t.closest('#fav-export')) {
+    // Invisible characters as \u escapes, so the line stays readable in the code.
+    const literal = c => INVISIBLE[c] ? `'\\u${hex(c.codePointAt(0))}'` : `'${c.replace(/[\\']/g, '\\$&')}'`;
+    const ok = await writeClipboard(`const DEFAULT_FAVS = [${favs.map(literal).join(', ')}];`);
+    say(ok ? 'Liste kopiert' : 'Kopieren nicht möglich');
+    return;
+  }
+  if (t.closest('#fav-reset')) { favs = DEFAULT_FAVS.slice(); store.set('docsFavs', null); renderFavs(); markFavs(); say('Favoriten zurückgesetzt'); return; }
+  if (t.closest('.close')) { hideDetail(true); return; }
+  const theme = t.closest('[data-theme-set]');
+  if (theme) { setTheme(theme.dataset.themeSet); return; }
+  if (t.closest('.clear')) { clearSearch(); input.focus(); return; }
+  const example = t.closest('[data-query]');
+  if (example) {
+    input.value = example.dataset.query;
+    input.dispatchEvent(new Event('input'));
+    input.focus();
+    return;
+  }
+  if (t.closest('.retry')) { loadIndex(true); runSearch(); return; }
+  if (t.closest('.more')) {
+    const emoji = t.closest('.more').dataset.group === 'emoji';
+    const old = emoji ? emojiLimit : limit;
+    if (emoji) emojiLimit += EMOJI_PAGE; else limit += 300;
+    runSearch();
+    $(`#results [data-group-results="${emoji ? 'emoji' : 'unicode'}"]`)?.children[old]?.focus();
+    return;
+  }
+  const finding = t.closest('[data-show]');
+  if (finding) { showDetail(finding.dataset.show); return; }
+  const ch = t.closest('[data-c]');
+  if (ch) {
+    await copyChar(ch);
+    if (e.detail === 0 && document.activeElement === ch) $('.star').focus({ preventScroll: true });
+  }
+});
+// Resting on a character shows its details: quickly while the bar is open,
+// after a longer pause while it is closed, so passing over does nothing.
+document.addEventListener('pointerover', e => {
+  const ch = e.target.closest('[data-c]');
+  clearTimeout(hoverTimer);
+  if (ch && e.pointerType === 'mouse' && !ch.closest('#detail')) {
+    hoverTimer = setTimeout(() => showDetail(ch.dataset.c, ch), detail.classList.contains('on') ? 160 : 600);
+  }
+});
+document.addEventListener('focusin', e => { const ch = e.target.closest('[data-c]'); if (ch) showDetail(ch.dataset.c, ch); });
+
+// ===================== Theme =====================
+
+function setTheme(mode) {
+  if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.dataset.theme = mode;
+  store.set('docsTheme', mode);
+  $$('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeSet === mode));
+}
+
+// ===================== Rules index =====================
+
+// Every [data-rule] is one searchable unit; a heading takes the content up to the next unit.
+function readableText(el) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const parts = [];
+  while (walker.nextNode()) parts.push(walker.currentNode.data);
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+const UNITS = $$('[data-rule]').map(el => {
+  const title = el.dataset.rule;
+  let raw = readableText(el);
+  let preview = raw;
+  if (/^H\d$/.test(el.tagName)) {
+    const parts = [];
+    for (let n = el.nextElementSibling; n && !n.matches('[data-rule], h2, h3'); n = n.nextElementSibling) parts.push(readableText(n));
+    preview = parts.join(' · ');
+    raw += ' ' + preview;
+  } else if (el.matches('tr')) {
+    preview = [...el.cells].slice(1).map(readableText).filter(Boolean).join(' · ');
+  } else {
+    preview = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.data.trim()).join(' ').trim()
+      || [...el.querySelectorAll('.ex .y, .ex .n')].map(readableText).join(' · ');
+  }
+  const tags = fold(el.dataset.en || '');
+  return { el, title, short: title.split(': ').pop(), raw, preview, ftitle: fold(title),
+    tags, text: fold(title + ' ' + raw) + ' ' + tags };
+});
+function rulesForChar(c) {
+  const name = fold(DE.get(c) || '');
+  return UNITS.filter(u => u.raw.includes(c)).sort((a, b) => (b.ftitle.includes(name) && name ? 1 : 0) - (a.ftitle.includes(name) && name ? 1 : 0));
+}
+
+// ===================== Search =====================
+
+const input = $('#q');
+const rulesOnly = $('#rules-only');
+rulesOnly.addEventListener('change', () => { hideDetail(); runSearch(); });
+const EMOJI_PAGE = 12;
+let limit = 300, emojiLimit = EMOJI_PAGE;
+const SYNF = Object.fromEntries(Object.entries(SYN).map(([k, v]) => [fold(k), v]));
+
+const validScalar = n => Number.isInteger(n) && n >= 0 && n <= 0x10FFFF && !(n >= 0xD800 && n <= 0xDFFF);
+function decodeSequence(hexes) {
+  if (hexes.length > 64) return '';
+  const points = hexes.map(h => parseInt(h, 16));
+  return points.every(validScalar) ? String.fromCodePoint(...points) : '';
+}
+let entities = {};
+function parseCode(q) {
+  let m;
+  // Accept the exact representations produced by the detail bar, including sequences.
+  if (/^(?:&#(?:x[\da-f]+|\d+);)+$/i.test(q)) {
+    const points = Array.from(q.matchAll(/&#(x[\da-f]+|\d+);/gi), ([, n]) =>
+      /^x/i.test(n) ? parseInt(n.slice(1), 16) : Number(n));
+    return points.length <= 64 && points.every(validScalar) ? [String.fromCodePoint(...points)] : [];
+  }
+  if (/^(?:\\u(?:\{[\da-f]{1,6}\}|[\da-f]{4}))+$/i.test(q) || /^(?:\\[\da-f]{1,6})+$/i.test(q)) {
+    const value = decodeSequence([...q.matchAll(/[\da-f]+/gi)].map(match => match[0]));
+    return value ? [value] : [];
+  }
+  if ((m = q.match(/^&([A-Za-z][A-Za-z0-9]+);?$/))) {
+    const key = m[1] + ';';
+    return Object.hasOwn(entities, key) ? [entities[key]] : [];
+  }
+  if (/^U\+[0-9a-f]{1,6}(?:(?:\s+U\+|-)[0-9a-f]{1,6})*$/i.test(q)) {
+    const value = decodeSequence(q.slice(2).split(/\s+U\+|-/i));
+    return value ? [value] : [];
+  }
+  let points;
+  if ((m = q.match(/^0x([0-9a-f]{1,6})$/i))) points = [parseInt(m[1], 16)];
+  else if ((m = q.match(/^&#x([0-9a-f]+);?$/i))) points = [parseInt(m[1], 16)];
+  else if ((m = q.match(/^&#(\d+);?$/))) points = [Number(m[1])];
+  else if (/^[0-9a-f]{4,6}$/i.test(q) && /\d/.test(q)) points = /^\d+$/.test(q) ? [parseInt(q, 16), Number(q)] : [parseInt(q, 16)];
+  else if (/^\d{2,3}$/.test(q)) points = [Number(q)];
+  else return null;
+  return [...new Set(points.filter(validScalar))].map(n => String.fromCodePoint(n));
+}
+
+// Prepare the alternatives once per query, outside the Unicode row loop.
+const matchDe = (hay, t) => t.length > 3 ? hay.includes(t) : atWord(hay, t);
+const alternatives = t => [t, ...(Object.hasOwn(SYNF, t) ? SYNF[t] : []), ...(t.length > 3
+  ? Object.entries(SYNF).filter(([k]) => k.startsWith(t)).flatMap(([, v]) => v) : [])];
+
+const PLATFORM = {
+  apple: 'apple', iphone: 'apple', ios: 'apple', ipad: 'apple', mac: 'apple',
+  samsung: 'samsung', galaxy: 'samsung', 'one ui': 'samsung',
+  'microsoft teams': 'teams', teams: 'teams', windows: 'windows', discord: 'discord', slack: 'slack', github: 'github',
+};
+let flagGlyphs = new Set();
+const flagWords = new Set(['flag', 'flags', 'flagge', 'flaggen', 'fahne', 'fahnen']);
+const emoticons = new Map();
+const emojiWords = s => fold(s).replace(/[_:(),]/g, ' ').replace(/(?!-\d)-/g, ' ').replace(/\s+/g, ' ').trim();
+function indexEmoji([glyph, label, english, tags, aliases, variants], inherited = '', family = [glyph, ...(variants || []).map(row => row[0])]) {
+  const terms = emojiWords(tags.join(' ') + ' ' + inherited);
+  const names = [label, english].map(emojiWords);
+  for (const face of aliases.emoticon || []) emoticons.set(face.toLowerCase(), glyph);
+  const byPlatform = Object.fromEntries(Object.entries(aliases).filter(([key]) => key !== 'emoticon').map(([k, v]) => [k, v.map(emojiWords)]));
+  const all = [...new Set(Object.values(byPlatform).flat())];
+  const words = [...names, terms].join(' ');
+  const country = label.startsWith('Flagge: ') ? emojiWords(label.slice(8)) : '';
+  emojiIndex.set(glyph, { label, names, words, searchText: words + ' ' + all.join(' '), country,
+    byPlatform, all, aliases, family, variant: !!inherited });
+  variants?.forEach(row => indexEmoji(row, terms + ' ' + names.join(' '), family));
+}
+
+function findEmoji(raw) {
+  // A device name also works as an ordinary search (e.g. apple -> 🍎).
+  const browse = /^emojis?$/i.test(raw.trim());
+  const q = fold(raw.trim()).replace(/\bemojis?\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const prefix = Object.keys(PLATFORM).find(k => q.startsWith(k + ' ') || q.startsWith(k + ':'));
+  const suffix = !prefix && Object.keys(PLATFORM).find(k => q.endsWith(' ' + k));
+  const platform = prefix || suffix;
+  const term = (prefix ? q.slice(prefix.length) : suffix ? q.slice(0, -suffix.length) : q).trim();
+  const face = emoticons.get(term) || emoticons.get(term.replace(/^([:;8])-/, '$1'));
+  if (face) return [preferredGlyph(face)];
+  const phrase = emojiWords(term);
+  if (!browse && (!phrase || (phrase.length < 2 && !platform))) return [];
+  const tokens = phrase.split(' ').map(t => t === 'hautton' ? 'hautfarbe' : t);
+  // The catalog uses infinitives in its keywords, e.g. „schwitzen“ for „schwitzend“.
+  const stems = tokens.map(t => t.replace(/^(.{2,}(?:en|eln|ern))d(?:e[nmrs]?)?$/, '$1'));
+  const flagsOnly = flagWords.has(phrase);
+  const country = tokens.filter(t => !flagWords.has(t)).join(' ');
+  const matches = [];
+  for (const [glyph, entry] of emojiIndex) {
+    const aliases = platform ? entry.byPlatform[PLATFORM[platform]] || [] : entry.all;
+    const exactAlias = aliases.includes(phrase);
+    const words = platform ? entry.words + ' ' + aliases.join(' ') : entry.searchText;
+    let score;
+    if (flagsOnly && flagGlyphs.has(glyph)) score = -2;
+    else if (browse) score = 0;
+    else if (!platform && /^\(.+\)$/.test(q) && entry.byPlatform.teams?.includes(phrase)) score = -1;
+    else if (!platform && /^:.+:$/.test(q) && entry.byPlatform.discord?.includes(phrase)) score = -1;
+    else if (!platform && term === phrase && country && entry.country === country) score = -1;
+    else if (exactAlias) score = 0;
+    else if (/^\d+$/.test(term)) continue;
+    else if (entry.names.includes(phrase)) score = 1;
+    else if (entry.names.some(n => (' ' + n + ' ').includes(' ' + phrase + ' '))) score = 2;
+    else if (tokens.every(t => matchDe(words, t))) score = entry.names.some(n => n.includes(phrase)) ? 3 : 4;
+    else if (stems.every((stem, i) => matchDe(words, stem) || (tokens[i] !== stem && matchDe(words, tokens[i])))) score = 5;
+    else continue;
+    matches.push({ glyph, score: score * 2 + Number(entry.variant) });
+  }
+  const ordered = matches.sort((a, b) => a.score - b.score).map(hit => hit.glyph);
+  if (!preferredTone) return ordered;
+  const found = new Set(ordered);
+  return [...new Set(ordered.map(glyph => {
+    const base = emojiIndex.get(glyph).family[0];
+    return found.has(base) ? preferredGlyph(base) : glyph;
+  }))];
+}
+
+function edits(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+let VOCAB = null;
+function correct(tokens) {
+  VOCAB ??= [...new Set([...DE.values(), ...UNITS.map(u => u.title)].flatMap(s => fold(s).split(/[^a-z0-9]+/)).filter(w => w.length > 3))];
+  let changed = false;
+  const out = tokens.map(t => {
+    if (t.length < 4) return t;
+    let best = t, dist = t.length > 6 ? 2 : 1;
+    for (const w of VOCAB) { const d = edits(t, w.slice(0, t.length + 1)); if (d <= dist && w !== t) { best = w; dist = d - 0.5; } }
+    if (best !== t) changed = true;
+    return best;
+  });
+  return changed ? out : null;
+}
+
+// Related characters: the confusable group, then Unicode names that end alike
+// ("rightwards arrow" finds every arrow to the right).
+function similar(c) {
+  const out = new Set(emojiIndex.get(c)?.family);
+  for (const g of CONFUSABLE) if (g.includes(c)) [...g].forEach(x => out.add(x));
+  const words = enName(c).split(' ').filter(Boolean);
+  if (ROWS && words.length) {
+    let hits = ROWS.filter(r => atWord(r[1], words.slice(-2).join(' ')));
+    if (hits.length < 6) hits = ROWS.filter(r => atWord(r[1], words[words.length - 1]));
+    hits.slice(0, 200).forEach(r => out.add(String.fromCodePoint(r[0])));
+  }
+  out.delete(c);
+  return [...out];
+}
+// Every form of a letter: a finds A, ä, á, ª, ⓐ, 𝒶 …
+let BASES = null;
+function variants(letter) {
+  if (!ROWS) return [];
+  BASES ??= ROWS.map(r => [String.fromCodePoint(r[0]), String.fromCodePoint(r[0]).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()]);
+  const base = letter.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  return BASES.filter(([c, b]) => b === base && c !== letter).map(([c]) => c);
+}
+
+// Trims only typed whitespace, so a search for a no-break space still works.
+const trim = s => s.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
+const ruleTopics = new Map(Object.entries({
+  comma: 'komma', commas: 'komma', grammar: 'grammatik', spelling: 'rechtschreibung',
+  apostrophe: 'apostroph', units: 'einheiten', dates: 'datum', abbreviations: 'abkurzungen',
+}));
+// English subject terms and German text share one index, so mixed queries also work.
+function findRules(q, single, code) {
+  if (single) return /[\p{L}\p{N}]/u.test(single) ? [] : rulesForChar(single);
+  if (code) return [...new Set(code.flatMap(rulesForChar))];
+  const tokens = fold(q).match(/[\p{L}\p{N}]+/gu) || [];
+  if (!tokens.length) return [];
+  const exact = q.toLowerCase();
+  const topic = ruleTopics.get(fold(q)) || fold(q);
+  const score = u => {
+    if (u.ftitle.startsWith(topic + ':')) return -1;
+    if (tokens.every(t => matchDe(u.ftitle, t))) return 0;
+    if (tokens.every(t => atWord(u.tags, t))) return 1;
+    if (u.raw.toLowerCase().includes(exact)) return 2;
+    return tokens.every(t => matchDe(u.text, t)) ? 3 : 4;
+  };
+  return UNITS.map(u => ({ u, rank: score(u) })).filter(hit => hit.rank < 4)
+    .sort((a, b) => a.rank - b.rank).map(hit => hit.u);
+}
+function find(raw) {
+  const q = trim(raw), f = fold(q), tokens = f.replace(/non[- ‑]breaking/g, 'nonbreaking')
+    .replace(/(?<=\p{L})[-‑](?=\p{L})/gu, ' ').split(/\s+/).filter(Boolean);
+  const code = parseCode(q);
+  const single = emojiIndex.has(q) || graphemes(q).length === 1 ? q : null;
+  if (rulesOnly.checked) {
+    return { rules: findRules(q, single, code), page: [], emoji: [], near: [], uni: [], tokens };
+  }
+  const terms = tokens.map(alternatives);
+  const matchEn = (hay, i) => terms[i].some(word => atWord(hay, word));
+  const alias = Object.hasOwn(ALIAS, q.toLowerCase()) ? graphemes(ALIAS[q.toLowerCase()]) : [];
+  const seen = new Set();
+  const page = [];
+  const add = c => { if (!seen.has(c)) { seen.add(c); page.push(c); } };
+  alias.forEach(add);
+  if (code) code.filter(c => !/[\u0000-\u001F\u007F-\u009F]/.test(c)).forEach(add);
+  if (single && !/[\u0000-\u001F\u007F-\u009F]/.test(single)) add(single);
+  for (const [set, list] of Object.entries(TILES)) for (const [c, name] of list) {
+    const hit = single ? c === single
+      : code ? code.includes(c)
+      : tokens.every((t, i) => matchDe(fold(name + ' ' + set), t) || matchEn(enName(c), i));
+    if (hit) add(c);
+  }
+  const rules = findRules(q, single, code);
+  const emoji = single || (code && !/^\d+$/.test(q)) ? [] : findEmoji(q).filter(c => !seen.has(c));
+  emoji.forEach(c => seen.add(c));
+  let uni = [];
+  if (ROWS && !code && !single && tokens.length) {
+    uni = ROWS.filter(r => tokens.every((t, i) => matchEn(r[1], i) || r[2] === '&' + t + ';'));
+    const score = r => (tokens.includes(r[1]) ? 0 : 1000) + r[1].length;
+    uni.sort((a, b) => score(a) - score(b));
+    uni = uni.map(r => String.fromCodePoint(r[0]));
+    if (preferredTone) uni = uni.map(preferredGlyph);
+    uni = uni.filter(c => !seen.has(c));
+  }
+  let near = [];
+  const anchor = single || alias[0] || (code?.length === 1 ? code[0] : null);
+  if (anchor && ROWS) near = (/^\p{L}$/u.test(anchor) ? variants(anchor) : similar(anchor)).filter(c => !seen.has(c));
+  if (/^[a-f]{4,6}$/i.test(q)) {
+    const literal = decodeSequence([q]);
+    if (literal && !seen.has(literal) && !uni.includes(literal)) uni.push(literal);
+  }
+  uni = uni.filter(c => !near.includes(c));
+  // Keep explicit character shortcuts first. A partial character name such as
+  // „Zu Händen“ should follow an exact emoji name or alias for „Hand“.
+  const best = emojiIndex.get(emoji[0]);
+  const pageWord = page.some(c => emojiWords(nameOf(c)).split(' ').includes(f));
+  const directEmoji = best && (best.country === f || best.all.includes(f) ||
+    best.names.some(n => n.split(' ').includes(f)));
+  const emojiFirst = /^\d+$/.test(q) || /\bemojis?\b/i.test(q) ||
+    (!single && !code && !alias.length && !pageWord && directEmoji);
+  return { page, emoji, emojiFirst, near, rules, uni, tokens };
+}
+
+function runSearch() {
+  const raw = input.value;
+  const status = $('#search-status');
+  document.body.classList.toggle('searching', !!trim(raw));
+  if (!trim(raw)) { rulesOnly.checked = false; $('#results .out').replaceChildren(); status.textContent = ''; return; }
+  const ready = allLoaded() || (rulesOnly.checked && !raw.trim().startsWith('&'));
+  let r = find(raw), hint = '';
+  if (ready && !r.emoji.length && !r.page.length && !r.near.length && !r.rules.length && !r.uni.length) {
+    const fixed = correct(r.tokens);
+    if (fixed) {
+      const candidate = find(fixed.join(' '));
+      if (candidate.page.length || candidate.emoji.length || candidate.rules.length || candidate.uni.length || candidate.near.length) {
+        r = candidate;
+        hint = fixed.join(' ');
+      }
+    }
+  }
+  let html = hint ? `<p class="note">Ergebnisse für „${esc(hint)}“</p>` : '';
+  const pageHTML = r.page.length ? `<div class="rhead"><h3>Zeichen</h3><span>${r.page.length}</span></div><div class="tiles">${r.page.map(c => tileHTML(c)).join('')}</div>` : '';
+  if (!r.emojiFirst) html += pageHTML;
+  if (r.emoji.length) {
+    const visible = r.emoji.slice(0, emojiLimit);
+    html += `<div class="rhead"><h3>Emoji</h3><span>${visible.length < r.emoji.length ? visible.length + ' von ' : ''}${r.emoji.length}</span>${toneControl()}</div>` +
+      `<div class="tiles" data-group-results="emoji">${visible.map(c => tileHTML(c)).join('')}</div>` +
+      (visible.length < r.emoji.length ? '<button type="button" class="pill more" data-group="emoji">Mehr Emoji anzeigen</button>' : '');
+  }
+  if (r.emojiFirst) html += pageHTML;
+  if (r.near.length) html += `<div class="rhead"><h3>Ähnliche Zeichen</h3><span>${r.near.length}</span></div><div class="chips">${r.near.map(chipHTML).join('')}</div>`;
+  if (r.rules.length) {
+    html += `<div class="rhead"><h3>Regeln</h3><span>${r.rules.length}</span></div><div class="hits">` +
+      r.rules.map(u => `<a class="hit" href="#${u.el.id}" data-go="${u.el.id}"><b>${esc(u.title)}</b>` +
+        `<span>${esc(u.preview.slice(0, 160))}</span></a>`).join('') + '</div>';
+  }
+  if (r.uni.length) {
+    html += `<div class="rhead"><h3>Alle Zeichen</h3><span>${r.uni.length > limit ? limit + ' von ' : ''}${r.uni.length}</span></div>` +
+      `<div class="chips" data-group-results="unicode">${r.uni.slice(0, limit).map(chipHTML).join('')}</div>` +
+      (r.uni.length > limit ? '<button type="button" class="pill more">Mehr anzeigen</button>' : '');
+  }
+  if (ready && !r.emoji.length && !r.page.length && !r.near.length && !r.rules.length && !r.uni.length) {
+    html += `<p class="empty">${rulesOnly.checked ? 'Keine passende Regel. Ändere den Suchbegriff oder deaktiviere „Nur Regeln anzeigen“.' : 'Keine Treffer. Probiere ein anderes Suchwort oder füge das Zeichen ein.'}</p>`;
+  }
+  if (!ready) {
+    html += indexFailed ? '<p class="note">Ein Teil der Suchdaten fehlt. <button type="button" class="pill retry">Erneut laden</button></p>'
+      : '<p class="note">Suchdaten werden geladen …</p>';
+  }
+  $('#results .out').innerHTML = html;
+  const count = r.page.length + r.emoji.length + r.near.length + r.rules.length + r.uni.length;
+  status.textContent = ready ? `${count} Treffer` : indexFailed ? 'Suchdaten teilweise verfügbar' : 'Suchdaten werden geladen';
+  markFavs();
+}
+function clearSearch() { input.value = ''; limit = 300; emojiLimit = EMOJI_PAGE; runSearch(); }
+
+input.addEventListener('input', () => {
+  hideDetail();
+  if (narrow.matches && trim(input.value)) contents.open = false;
+  limit = 300;
+  emojiLimit = EMOJI_PAGE;
+  window.scrollTo({ top: 0 });
+  loadIndex();
+  runSearch();
+});
+input.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { hideDetail(); clearSearch(); e.stopPropagation(); }
+  if (e.key === 'ArrowDown' && trim(input.value)) {
+    const first = $('#results [data-c], #results [data-go]');
+    if (first) { e.preventDefault(); first.focus(); }
+  }
+  if (e.key === 'Enter' && trim(input.value) && !e.isComposing) { const first = $('#results [data-c], #results [data-go]'); if (first) first.click(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.activeElement !== input) {
+    if (current) hideDetail(true);
+    else if (input.value) { clearSearch(); input.focus(); }
+  }
+  if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+    e.preventDefault(); input.focus(); input.select();
+  }
+});
+const contents = $('#contents');
+const narrow = matchMedia('(max-width: 860px)');
+const fitContents = () => { contents.open = !narrow.matches; };
+narrow.addEventListener('change', fitContents);
+fitContents();
+$$('nav a, .top h1 a').forEach(a => a.addEventListener('click', () => {
+  if (input.value) clearSearch();
+  hideDetail();
+  if (narrow.matches) contents.open = false;
+}));
+
+const indexURL = document.currentScript.dataset.index;
+let indexRequest, indexFailed = false;
+const allLoaded = () => !!ROWS && emojiIndex.size > 0;
+function loadIndex(retry = false) {
+  if (indexRequest && !(retry && indexFailed)) return indexRequest;
+  indexFailed = false;
+  indexRequest = new Promise(resolve => {
+    const script = document.createElement('script');
+    script.src = indexURL;
+    script.onload = script.onerror = () => {
+      script.remove();
+      const data = window.docsSearchData;
+      if (data) {
+        delete window.docsSearchData;
+        ROWS = data.unicode.rows;
+        entities = data.unicode.entities;
+        INDEX = new Map(ROWS.map(r => [r[0], r]));
+        flagGlyphs = new Set(data.emoji.flags);
+        data.emoji.rows.forEach(row => indexEmoji(row));
+        renderEmojiSet();
+        renderFavs();
+        renderRecent();
+        if ($('#tool-in').value && typeof runImprove === 'function') runImprove();
+        if (current && !detail.contains(document.activeElement)) showDetail(current);
+      } else {
+        indexFailed = true;
+      }
+      if (trim(input.value)) runSearch();
+      resolve();
+    };
+    document.head.append(script);
+  });
+  return indexRequest;
+}
+
+// ===================== Navigation =====================
+
+function spy() {
+  const links = new Map($$('nav a').map(a => [a.hash.slice(1), a]));
+  const sections = $$('main [id]').filter(s => links.has(s.id));
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const line = $('.top').offsetHeight + 120;
+    const searching = !!trim(input.value);
+    let cur = sections[0];
+    if (!searching) {
+      for (const s of sections) if (s.getBoundingClientRect().top <= line) cur = s;
+    }
+    links.forEach(a => {
+      const active = !searching && a === links.get(cur.id);
+      a.classList.toggle('on', active);
+      if (active) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
+  };
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  update();
+}
+
+// ===================== Start =====================
+
+setTheme(store.get('docsTheme', 'auto'));
+renderSets();
+markExamples();
+markFavs();
+spy();
+openFromHash();
+loadIndex();
+// Offline copy; only over HTTPS, where service workers run.
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');

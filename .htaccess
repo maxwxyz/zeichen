@@ -1,0 +1,17 @@
+DirectoryIndex index.html
+Options -Indexes
+AddDefaultCharset UTF-8
+
+# Guard repository-only paths if a checkout is ever served directly by Apache.
+<IfModule mod_alias.c>
+    RedirectMatch 404 "(^|/)(\.git(hub)?|scripts|dist)(/|$)"
+</IfModule>
+<FilesMatch "^(\..*|Makefile|README\.md|PLAN\.md|AGENTS\.md)$">
+    Require all denied
+</FilesMatch>
+
+# Applies to the page and to assets opened directly.
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    Header always set Referrer-Policy "no-referrer"
+</IfModule>

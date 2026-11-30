@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Persönliches Nachschlagewerk: Sonderzeichen zum Kopieren, Schreibregeln nach Duden und DIN 5008, Einheiten, Zitieren, Englisch.">
+<title>Zeichen &amp; Regeln</title>
+<script>try { var t = JSON.parse(localStorage.getItem('docsTheme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1d1f'/%3E%3Ctext x='16' y='24' font-size='22' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3E%E2%80%9E%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="webfonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="docs.css?v=ce7f3a7f0a">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+
+<header class="top">
+  <div class="frame">
+    <div class="masthead"><h1><a href="#top">Zeichen &amp; Regeln</a></h1>
+      <span class="theme" role="group" aria-label="Darstellung"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light">Hell</button><button type="button" data-theme-set="dark">Dunkel</button></span></div>
+    <div class="bar">
+      <div class="searchbox">
+        <label class="hidden-label" for="q">Zeichen, Emoji und Regeln durchsuchen</label>
+        <input id="q" class="search" type="search" autocomplete="off" spellcheck="false" placeholder="Zeichen, Emoji, Regeln …">
+        <kbd>/</kbd>
+        <button type="button" class="clear" aria-label="Suche löschen">×</button>
+      </div>
+      <span class="theme" role="group" aria-label="Darstellung"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light">Hell</button><button type="button" data-theme-set="dark">Dunkel</button></span>
+    </div>
+  </div>
+</header>
+
+<div class="frame page" id="top">
+<aside>
+  <details id="contents" open>
+  <summary>Inhalt</summary>
+  <nav aria-label="Inhalt">
+    <div class="label">Zeichen</div>
+    <ul>
+      <li><a href="#favoriten">Favoriten</a></li>
+      <li><a href="#leerzeichen">Leerzeichen</a></li>
+      <li><a href="#anfuehrungszeichen">Anführungszeichen</a></li>
+      <li><a href="#striche">Striche</a></li>
+      <li><a href="#klammern">Klammern und Punkte</a></li>
+      <li><a href="#buchstaben">Buchstaben</a></li>
+      <li><a href="#mathematik">Mathematik</a></li>
+      <li><a href="#einheiten">Einheiten und Brüche</a></li>
+      <li><a href="#symbole">Währung, Recht, Tasten</a></li>
+      <li><a href="#sammlungen">Sammlungen</a></li>
+    </ul>
+    <div class="label">Regeln</div>
+    <ul>
+      <li><a href="#woerter">Wörter und Abkürzungen</a></li>
+      <li><a href="#zahlen">Zahlen, Datum, Nummern</a></li>
+      <li><a href="#groessen">Größen und SI</a></li>
+      <li><a href="#din5008">Brief und E-Mail</a></li>
+      <li><a href="#fehler">Rechtschreibung und Grammatik</a></li>
+      <li><a href="#zitieren">Zitieren</a></li>
+      <li><a href="#englisch">Englisch</a></li>
+    </ul>
+    <div class="label">Werkzeuge</div>
+    <ul>
+      <li><a href="#werkzeug">Text verbessern</a></li>
+      <li><a href="#umwandeln">Text umwandeln</a></li>
+      <li><a href="#formeln">Formeln</a></li>
+      <li><a href="#umrechnen">Umrechnen</a></li>
+      <li><a href="#tastatur">Mac-Tastatur</a></li>
+      <li><a href="#ersetzungen">Textersetzungen</a></li>
+    </ul>
+  </nav>
+  <div class="label">Häufig kopiert</div>
+  <div class="chips" id="recent"></div>
+  </details>
+</aside>
+
+<main id="main" tabindex="-1">
+<noscript><p class="note">Die Schreibregeln kannst du direkt lesen. Für Suche, Kopieren und Werkzeuge aktiviere JavaScript.</p></noscript>
+<div class="hidden-label" id="search-status" role="status"></div>
+<section class="block" id="results" aria-labelledby="results-heading">
+  <h2 id="results-heading" class="hidden-label">Suchergebnisse</h2>
+  <label class="rule-filter"><input type="checkbox" id="rules-only"> Nur Regeln anzeigen</label>
+  <div class="out"></div>
+  <p class="note">Suche mit deutschen oder englischen Stichwörtern, Emoji-Kürzeln oder Codes wie <code>+-</code>, <code>U+2013</code> und <code>&amp;ndash;</code>. Mit Eingabe kopierst du den ersten Zeichentreffer oder öffnest die erste gefundene Regel.</p>
+</section>
+
+<section class="block" id="favoriten">
+  <h2>Favoriten</h2>
+  <p class="lead">Ein Klick kopiert das Zeichen. In der Detailleiste findest du seine Codes und kannst es mit ☆ als Favorit speichern.</p>
+  <div class="tiles" id="favtiles"></div>
+  <div class="toolbar"><button type="button" class="pill" id="fav-export" title="Favoriten als Liste für docs.js kopieren">Liste kopieren</button><button type="button" class="pill" id="fav-reset">Zurücksetzen</button></div>
+</section>
+
+<!-- ===================== ZEICHEN ===================== -->
+
+<section class="block" id="leerzeichen">
+  <h2>Leerzeichen und unsichtbare Zeichen</h2>
+  <div data-tiles="leer"></div>
+  <div class="rgrid">
+    <div class="rule" id="r1" data-rule="Leerzeichen: Geschütztes Leerzeichen" data-en="nonbreaking space non-breaking space nbsp hard space"><b>Geschütztes Leerzeichen</b>verhindert den Umbruch zwischen Teilen, die zusammengehören.
+      <div class="ex"><span class="y">12&nbsp;m</span><span class="y">§&nbsp;3</span><span class="y">S.&nbsp;12</span><span class="y">Nr.&nbsp;5</span><span class="y">Dr.&nbsp;Müller</span><span class="y">5.&nbsp;Mai</span></div></div>
+    <div class="rule" id="r2" data-rule="Leerzeichen: Schmales geschütztes Leerzeichen" data-en="narrow nonbreaking space thin space"><b>Schmales geschütztes Leerzeichen</b>für Tausendergruppen und mehrteilige Abkürzungen; sonst das normale geschützte.
+      <div class="ex"><span class="y">12&#x202F;816&#x202F;321</span><span class="y">z.&#x202F;B.</span><span class="y">u.&#x202F;a.</span></div></div>
+    <div class="rule" id="r3" data-rule="Leerzeichen: Geschützter Bindestrich" data-en="nonbreaking hyphen"><b>Geschützter Bindestrich</b>sieht aus wie ein Bindestrich, trennt aber nicht.
+      <div class="ex"><span class="y">E‑Mail</span><span class="y">x‑Achse</span><span class="y">089 21889‑0</span></div></div>
+    <div class="rule" id="r4" data-rule="Leerzeichen: Bedingter Trennstrich" data-en="soft hyphen optional line break"><b>Bedingter Trennstrich</b>unsichtbar; zeigt nur am Zeilenende einen Trennstrich. Für lange Wörter in schmalen Spalten und auf Websites.
+      <div class="ex"><span class="y">Donau&shy;dampf&shy;schiff</span></div></div>
+    <div class="rule" id="r5" data-rule="Leerzeichen: Breitenloses Leerzeichen und Wortverbinder" data-en="zero width space word joiner"><b>Breitenloses Leerzeichen</b>erlaubt einen Umbruch ohne sichtbaren Abstand, etwa in langen URLs nach dem Schrägstrich. Der Wortverbinder verhindert ihn.</div>
+    <div class="rule" id="r6" data-rule="Leerzeichen: Vor Satzzeichen" data-en="space before punctuation marks"><b>Vor Satzzeichen</b>nie ein Leerzeichen; nach öffnender Klammer und öffnendem Anführungszeichen auch nicht.
+      <div class="ex"><span class="y">Ja, gut.</span><span class="y">(so)</span><span class="x">Ja , gut .</span><span class="x">( so )</span></div></div>
+  </div>
+</section>
+
+<section class="block" id="anfuehrungszeichen">
+  <h2>Anführungszeichen und Apostroph</h2>
+  <div data-tiles="quotes"></div>
+  <div data-tiles="apos"></div>
+  <div class="rgrid">
+    <div class="rule" id="r7" data-rule="Anführungszeichen: Deutsch" data-en="German quotation marks quotes double quotes"><b>Deutsch</b>unten öffnend, oben schließend (wie 99 und 66). Im Buchsatz auch Guillemets, Spitzen nach innen.
+      <div class="ex"><span class="y">„Text“</span><span class="y">»Text«</span><span class="x">"Text"</span><span class="x">«Text»</span></div></div>
+    <div class="rule" id="r8" data-rule="Anführungszeichen: Zitat im Zitat" data-en="nested quotation marks single quotes"><b>Zitat im Zitat</b>einfache Zeichen derselben Art.
+      <div class="ex"><span class="y">„Er rief: ‚Halt!‘“</span><span class="y">»Er rief: ›Halt!‹«</span></div></div>
+    <div class="rule" id="r9" data-rule="Anführungszeichen: Satzzeichen" data-en="punctuation inside quotations direct speech"><b>Satzzeichen</b>des Zitats stehen innen. Der Begleitsatz folgt mit Komma; der Schlusspunkt des Zitats entfällt.
+      <div class="ex"><span class="y">Er sagte: „Ich komme.“</span><span class="y">„Ich komme“, sagte er.</span><span class="y">„Kommst du?“, fragte er.</span></div></div>
+    <div class="rule" id="r10" data-rule="Anführungszeichen: Schweiz und Frankreich" data-en="Swiss French quotation marks guillemets"><b>Schweiz, Frankreich</b>Guillemets mit Spitzen nach außen; in Frankreich mit schmalem Leerzeichen innen.
+      <div class="ex"><span class="n">CH: «Text»</span><span class="n">FR: «&#x202F;texte&#x202F;»</span></div></div>
+    <div class="rule" id="r11" data-rule="Apostroph: Richtiges Zeichen" data-en="typographic apostrophe curly apostrophe"><b>Apostroph</b>’ wie eine hochgestellte 9; nicht das gerade Hochkomma und kein Akzent.
+      <div class="ex"><span class="y">geht’s</span><span class="x">geht´s</span><span class="x">geht's</span></div></div>
+    <div class="rule" id="r12" data-rule="Apostroph: Genitiv" data-en="possessive apostrophe genitive names"><b>Apostroph im Genitiv</b>Bei artikellosen Namen auf einen s-Laut markiert der Apostroph den Genitiv (Max’ Rad). Ein Genitiv-s wird gewöhnlich angehängt. Ist die ganze Bezeichnung ein Eigenname, sind etwa „Andreas Laden“ und „Andrea’s Laden“ für das Geschäft von Andrea möglich.
+      <div class="ex"><span class="y">Max’ Rad</span><span class="y">Hans’ Auto</span><span class="y">Christophs Rat</span><span class="x">Christoph’s Rat</span></div></div>
+    <div class="rule" id="r13" data-rule="Apostroph: Plural" data-en="plural apostrophe abbreviations"><b>Apostroph im Plural</b>nie, auch nicht bei Abkürzungen.
+      <div class="ex"><span class="y">CDs</span><span class="y">Lkws</span><span class="y">Infos</span><span class="x">CD’s</span><span class="x">Info’s</span></div></div>
+    <div class="rule" id="r14" data-rule="Apostroph: Auslassung" data-en="apostrophe omission contractions"><b>Apostroph als Auslassung</b>wo Buchstaben fehlen; bei „es“ nach Verb freigestellt, beim Imperativ nie.
+      <div class="ex"><span class="y">Ku’damm</span><span class="y">geht’s / gehts</span><span class="y">Komm her!</span><span class="x">Komm’ her!</span></div></div>
+  </div>
+</section>
+
+<section class="block" id="striche">
+  <h2>Striche</h2>
+  <div data-tiles="dash"></div>
+  <div class="rgrid">
+    <div class="rule" id="r15" data-rule="Striche: Bindestrich" data-en="hyphen hyphenation"><b>Bindestrich</b>verbindet, ergänzt und trennt; nie mit Leerzeichen auf beiden Seiten.
+      <div class="ex"><span class="y">Kaffee-Erlebnis</span><span class="y">100-jährig</span><span class="y">Vor- und Nachteile</span></div></div>
+    <div class="rule" id="r16" data-rule="Striche: Gedankenstrich" data-en="en dash parenthetical dash"><b>Gedankenstrich</b>Halbgeviertstrich mit Leerzeichen davor und danach; Komma folgt direkt.
+      <div class="ex"><span class="y">Eine – gute – Idee</span><span class="y">Achtung, fertig – los!</span><span class="x">Eine - gute - Idee</span></div></div>
+    <div class="rule" id="r17" data-rule="Striche: Bis-Strich und Streckenstrich" data-en="range dash en dash"><b>Bis und Strecke</b>Halbgeviertstrich. Duden: ohne Leerzeichen; DIN 5008: mit, in anspruchsvollen Texten auch ohne. Nicht mit „von“ mischen.
+      <div class="ex"><span class="y">1908–2008</span><span class="y">München–Stuttgart</span><span class="y">S. 10–20</span><span class="x">von 9–17 Uhr</span></div></div>
+    <div class="rule" id="r18" data-rule="Striche: Minus" data-en="minus sign subtraction"><b>Minus</b>eigenes Zeichen, direkt an der Zahl; Ersatz ist der Halbgeviertstrich, der Bindestrich nur Notbehelf.
+      <div class="ex"><span class="y">−15&nbsp;°C</span><span class="y">3&nbsp;−&nbsp;2</span><span class="x">-15°C</span></div></div>
+    <div class="rule" id="r19" data-rule="Striche: Geviertstrich" data-en="em dash"><b>Geviertstrich</b>im Deutschen kaum üblich; im amerikanischen Englisch der Gedankenstrich, ohne Leerzeichen.
+      <div class="ex"><span class="n">It was—finally—done.</span></div></div>
+    <div class="rule" id="r20" data-rule="Striche: Weitere Fälle" data-en="dashes"><b>Weitere Halbgeviert-Fälle</b>Spiegelstrich in Listen, glatte Beträge, Gegenüberstellung.
+      <div class="ex"><span class="y">259,–&nbsp;€</span><span class="y">Wenig Aufwand – große Wirkung</span></div></div>
+  </div>
+</section>
+
+<section class="block" id="klammern">
+  <h2>Klammern, Punkte, Verweise</h2>
+  <div data-tiles="brackets"></div>
+  <div data-tiles="punct"></div>
+  <div class="rgrid">
+    <div class="rule" id="r21" data-rule="Klammern: Leerzeichen und Verschachtelung" data-en="brackets parentheses nesting spacing"><b>Klammern</b>ohne Leerzeichen innen. Klammern in Klammern: außen rund, innen eckig.
+      <div class="ex"><span class="y">(siehe oben)</span><span class="y">(Duden [2024], S. 12)</span><span class="x">( siehe oben )</span></div></div>
+    <div class="rule" id="r22" data-rule="Klammern: Satzzeichen" data-en="brackets parentheses punctuation"><b>Satzzeichen bei Klammern</b>Gehört die Klammer zum Satz, steht der Punkt dahinter; ist sie ein ganzer Satz, steht er darin.
+      <div class="ex"><span class="y">Er kam (spät).</span><span class="y">Er kam. (Es war spät.)</span></div></div>
+    <div class="rule" id="r23" data-rule="Auslassungspunkte: Wortteil und Wörter" data-en="ellipsis missing words omissions"><b>Auslassungspunkte</b>ein Zeichen statt drei Punkten. Für einen Wortteil ohne Leerzeichen, für Wörter mit.
+      <div class="ex"><span class="y">Du alter Id…</span><span class="y">Wollen wir nicht …?</span></div></div>
+    <div class="rule" id="r24" data-rule="Auslassungspunkte: Satzende" data-en="ellipsis period end of sentence"><b>Auslassungspunkte am Satzende</b>kein Punkt zusätzlich; ein Abkürzungspunkt bleibt.
+      <div class="ex"><span class="y">Manchmal wünschte ich …</span><span class="y">Tennis, Badminton u.&#x202F;Ä. …</span></div></div>
+    <div class="rule" id="r25" data-rule="Zeichen: Paragraf" data-en="section sign paragraph sign"><b>Paragraf</b>nur mit folgender Zahl, mit geschütztem Leerzeichen; mehrere mit §§.
+      <div class="ex"><span class="y">§&nbsp;3 UStG</span><span class="y">§§&nbsp;3–5</span><span class="y">laut Paragraf 3</span></div></div>
+    <div class="rule" id="r26" data-rule="Zeichen: Unterführungszeichen" data-en="ditto marks"><b>Unterführungszeichen</b>„ oder 〃 unter dem ersten Buchstaben jedes wiederholten Wortes; Zahlen nie unterführen.
+<pre>Drucker  LX 200   1 Stück
+   „     LX 300   2 Stück</pre></div>
+  </div>
+</section>
+
+<section class="block" id="buchstaben">
+  <h2>Buchstaben</h2>
+  <div data-tiles="letters"></div>
+  <div class="rgrid">
+    <div class="rule" id="r27" data-rule="Buchstaben: Versal-Eszett" data-en="capital sharp s uppercase eszett"><b>Versal-Eszett</b>In Großbuchstaben SS; seit 2017 amtlich auch ẞ.
+      <div class="ex"><span class="y">STRASSE</span><span class="y">STRAẞE</span><span class="x">STRAßE</span></div></div>
+    <div class="rule" id="r28" data-rule="Buchstaben: Ligaturen" data-en="ligatures"><b>Ligaturen</b>entstehen beim Setzen durch die Schrift. Tippe die einzelnen Buchstaben, damit Wörter gut durchsuchbar bleiben.
+      <div class="ex"><span class="y">Auflage</span><span class="x">Auﬂage</span></div></div>
+  </div>
+</section>
+
+<section class="block" id="mathematik">
+  <h2>Mathematik</h2>
+  <div data-tiles="math"></div>
+  <div data-tiles="logic"></div>
+  <div class="rgrid">
+    <div class="rule" id="r29" data-rule="Rechenzeichen: Leerzeichen" data-en="spacing around operators"><b>Rechenzeichen</b>mit Leerzeichen davor und danach; Vorzeichen direkt an der Zahl.
+      <div class="ex"><span class="y">3 + 2 = 5</span><span class="y">x ≥ −3</span><span class="x">3+2=5</span></div></div>
+    <div class="rule" id="r30" data-rule="Rechenzeichen: Mal" data-en="multiplication sign times"><b>Mal</b>⋅ oder ×, nicht der Buchstabe x; für Maße und Formate ×.
+      <div class="ex"><span class="y">3 × 4&nbsp;m</span><span class="y">1920 × 1080</span><span class="y">2 ⋅ 3</span><span class="x">3 x 4 m</span></div></div>
+    <div class="rule" id="r31" data-rule="Rechenzeichen: Geteilt" data-en="division sign divide"><b>Geteilt</b>Bruchstrich, / oder :; das Zeichen ÷ soll nach ISO 80000-2 nicht verwendet werden.
+      <div class="ex"><span class="y">6 : 2 = 3</span><span class="y">6/2</span><span class="x">6 ÷ 2</span></div></div>
+    <div class="rule" id="r32" data-rule="Rechenzeichen: Verhältnis und Prozent" data-en="ratio percent percentage"><b>Verhältnis, Prozent</b>mit Leerzeichen; in Ableitungen ohne.
+      <div class="ex"><span class="y">1&nbsp;:&nbsp;50</span><span class="y">2&nbsp;% Skonto</span><span class="y">38%ig</span><span class="y">38-prozentig</span></div></div>
+    <div class="rule" id="r33" data-rule="Rechenzeichen: Durchmesser" data-en="diameter symbol"><b>Durchmesser</b>⌀ (U+2300), nicht Ø und nicht die leere Menge ∅.</div>
+  </div>
+</section>
+
+<section class="block" id="einheiten">
+  <h2>Einheiten, Hochzahlen, Brüche</h2>
+  <div data-tiles="units"></div>
+  <div data-tiles="frac"></div>
+  <div class="grid2" style="margin-top:24px">
+    <div><div class="chiphead">Hoch- und tiefgestellt</div><div data-chips="sup"></div></div>
+    <div><div class="chiphead">Griechisch</div><div data-chips="greek"></div></div>
+  </div>
+  <div class="rgrid">
+    <div class="rule" id="r34" data-rule="Einheiten: Leerzeichen" data-en="number unit spacing nonbreaking space"><b>Zahl und Einheit</b>mit geschütztem Leerzeichen, auch bei °C und %.
+      <div class="ex"><span class="y">24&nbsp;°C</span><span class="y">21,5&nbsp;m²</span><span class="y">90&nbsp;kJ</span><span class="x">24°C</span><span class="x">24 ° C</span></div></div>
+    <div class="rule" id="r35" data-rule="Einheiten: Winkel" data-en="angular degrees arcminutes arcseconds"><b>Winkel</b>Grad, Minute und Sekunde direkt an der Zahl.
+      <div class="ex"><span class="y">45°</span><span class="y">17°&#x202F;12′&#x202F;11″</span></div></div>
+    <div class="rule" id="r36" data-rule="Einheiten: Grad Celsius" data-en="degrees Celsius temperature"><b>Grad Celsius</b>aus ° und C, nicht das Einzelzeichen ℃; das Ordinalzeichen º ist kein Grad.
+      <div class="ex"><span class="y">20&nbsp;°C</span><span class="x">20&nbsp;℃</span><span class="x">20&nbsp;ºC</span></div></div>
+    <div class="rule" id="r37" data-rule="Einheiten: Mikro und Ohm" data-en="micro sign mu ohm omega"><b>Mikro, Ohm</b>µ (Mikrozeichen) und μ (griechisches My) sehen ähnlich aus und haben verschiedene Zeichencodes. Für Ohm verwende das große Omega Ω (U+03A9).</div>
+    <div class="rule" id="r38" data-rule="Einheiten: Brüche" data-en="fractions fraction slash"><b>Brüche</b>fertige Zeichen für die gängigen, sonst Bruchstrich ⁄ oder Schrägstrich.
+      <div class="ex"><span class="y">3¼&nbsp;%</span><span class="y">¾&nbsp;l</span><span class="y">5/8</span></div></div>
+  </div>
+</section>
+
+<section class="block" id="symbole">
+  <h2>Währung, Recht, Tasten</h2>
+  <div data-tiles="money"></div>
+  <div data-tiles="legal"></div>
+  <div data-tiles="keys"></div>
+  <div class="rgrid">
+    <div class="rule" id="r39" data-rule="Währung: Stellung" data-en="currency amount money"><b>Währung</b>im Fließtext hinter dem Betrag mit Leerzeichen; davor in Tabellen und Formularen.
+      <div class="ex"><span class="y">49,00&nbsp;€</span><span class="y">49,00&nbsp;EUR</span><span class="n">EUR&nbsp;49,00</span></div></div>
+    <div class="rule" id="r40" data-rule="Zeichen: Nummer" data-en="number sign shorthand"><b>Nummer</b>im Deutschen „Nr.“; № im Buchsatz; # nur mit folgender Zahl.
+      <div class="ex"><span class="y">Nr.&nbsp;687</span><span class="y">#&nbsp;687</span></div></div>
+    <div class="rule" id="r41" data-rule="Zeichen: Marken und Und-Zeichen" data-en="trademark ampersand"><b>Marken, &amp;</b>® nur für eingetragene Marken, ™ für beanspruchte. &amp; nur in Firmennamen.
+      <div class="ex"><span class="y">Jahn &amp; Peter GmbH</span><span class="x">Ein- &amp; Ausgang</span></div></div>
+    <div class="rule" id="r42" data-rule="Tasten: Schreibweise" data-en="keyboard shortcuts hotkeys"><b>Tastenkürzel</b>Mac in der Reihenfolge ⌃ ⌥ ⇧ ⌘ und Taste; Windows mit Pluszeichen.
+      <div class="ex"><span class="y">⌥ ⇧ ⌘ V</span><span class="y">Strg + Umschalt + V</span></div></div>
+  </div>
+</section>
+
+<section class="block" id="sammlungen">
+  <h2>Sammlungen</h2>
+  <div class="grid2">
+    <div><div class="chiphead">Pfeile</div><div data-chips="arrows"></div></div>
+    <div><div class="chiphead">Häkchen, Formen, Karten</div><div data-chips="checks"></div></div>
+    <div id="emoji"><div class="emoji-head"><div class="chiphead">Emoji</div><span data-tone-control></span></div><div data-chips="emoji"></div>
+      <div class="toolbar" role="group" aria-label="Beispielsuchen für Emoji"><span>Emoji suchen</span>
+        <button type="button" class="pill" data-query="Freudentränen">Freudentränen</button>
+        <button type="button" class="pill" data-query="Discord :thumbsup:">Discord :thumbsup:</button>
+        <button type="button" class="pill" data-query="Teams (cwl)">Teams (cwl)</button>
+      </div>
+    </div>
+    <div><div class="chiphead">Allgemein</div><div data-chips="general"></div></div>
+    <div><div class="chiphead">Eingekreist</div><div data-chips="circled"></div></div>
+    <div><div class="chiphead">Römische Zahlen</div><div data-chips="roman"></div></div>
+    <div><div class="chiphead">Doppelstrich</div><div data-chips="double"></div></div>
+    <div><div class="chiphead">Fraktur</div><div data-chips="fraktur"></div></div>
+    <div><div class="chiphead">Schreibschrift</div><div data-chips="script"></div></div>
+    <div><div class="chiphead">Kapitälchen</div><div data-chips="smallcaps"></div></div>
+    <div><div class="chiphead">Akzentbuchstaben</div><div data-chips="accents"></div></div>
+    <div><div class="chiphead">Kopfstehend</div><div data-chips="upside"></div></div>
+  </div>
+  <p class="note">Fraktur, Schreibschrift, Doppelstrich und Kapitälchen verwenden hier eigene Unicode-Zeichen. Das kann die Wortsuche und das Vorlesen mit Screenreadern erschweren.</p>
+</section>
+
+<!-- ===================== REGELN ===================== -->
+
+<section class="block" id="woerter">
+  <h2>Wörter und Abkürzungen</h2>
+  <div class="rgrid">
+    <div class="rule" id="r43" data-rule="Abkürzungen: Mit Punkt" data-en="abbreviations periods full stops"><b>Mit Punkt</b>wenn man das volle Wort spricht; mehrteilige mit (schmalem) geschütztem Leerzeichen.
+      <div class="ex"><span class="y">z.&#x202F;B.</span><span class="y">i.&#x202F;A.</span><span class="y">evtl.</span><span class="y">usw.</span><span class="x">z.B.</span></div></div>
+    <div class="rule" id="r44" data-rule="Abkürzungen: Ohne Punkt" data-en="abbreviations acronyms initialisms"><b>Ohne Punkt</b>wenn man sie buchstabiert oder als Wort spricht.
+      <div class="ex"><span class="y">GmbH</span><span class="y">DAX</span><span class="y">Lkw</span><span class="y">PDF</span></div></div>
+    <div class="rule" id="r45" data-rule="Abkürzungen: Satzende und Satzanfang" data-en="abbreviations end of sentence"><b>Satzende, Satzanfang</b>am Ende nur ein Punkt; am Satzanfang besser ausschreiben.
+      <div class="ex"><span class="y">… usw.</span><span class="y">Zum Beispiel …</span><span class="x">… usw..</span></div></div>
+    <div class="rule" id="r46" data-rule="Abkürzungen: Häufige" data-en="common abbreviations"><b>Häufige</b>
+      <div class="ex"><span class="n">ca.</span><span class="n">d.&#x202F;h.</span><span class="n">ggf.</span><span class="n">inkl.</span><span class="n">u.&#x202F;Ä.</span><span class="n">vgl.</span><span class="n">z.&#x202F;T.</span><span class="n">bspw.</span><span class="n">ff.</span></div></div>
+    <div class="rule" id="r47" data-rule="Wörter: Zusammensetzungen" data-en="compound nouns compound words hyphenation"><b>Zusammensetzungen</b>zusammen oder mit Bindestrich, nie getrennt; auch mit englischen Wörtern.
+      <div class="ex"><span class="y">Kundenservice</span><span class="y">E-Mail-Adresse</span><span class="y">Onlineshop / Online-Shop</span><span class="x">Kunden Service</span><span class="x">Email</span></div></div>
+    <div class="rule" id="r48" data-rule="Wörter: Kopplung mit Ziffern" data-en="hyphenated numbers compounds"><b>Mit Ziffern und Buchstaben</b>Bindestrich ohne Leerzeichen; Endungen direkt an die Zahl.
+      <div class="ex"><span class="y">A4-Format</span><span class="y">8-Zylinder-Motor</span><span class="y">1990er</span><span class="y">2fach / 2-fach</span><span class="x">1990-er</span></div></div>
+    <div class="rule" id="r49" data-rule="Wörter: Ergänzungsstrich" data-en="suspended hyphen"><b>Ergänzungsstrich</b>direkt am Wortteil.
+      <div class="ex"><span class="y">Ein- und Ausgang</span><span class="y">Textbe- und -verarbeitung</span></div></div>
+    <div class="rule" id="r50" data-rule="Wörter: Schrägstrich" data-en="slash spacing solidus"><b>Schrägstrich</b>Einzelne Wörter und Zahlen schließen direkt an. Bei Wortgruppen sind Leerzeichen auf beiden Seiten möglich.
+      <div class="ex"><span class="y">50&nbsp;km/h</span><span class="y">2025/26</span><span class="y">und/oder</span><span class="y">mit Beilage / ohne Beilage</span></div></div>
+    <div class="rule" id="r51" data-rule="Wörter: Hervorhebung" data-en="emphasis italics bold"><b>Hervorhebung</b>kursiv oder fett; nicht unterstreichen, nicht in Versalien, nicht mit Anführungszeichen. Diese bleiben Zitaten, Titeln und Ironie.</div>
+    <div class="rule" id="r52" data-rule="Wörter: Titel und Grade" data-en="academic titles degrees"><b>Titel und Grade</b>abgekürzt mit Punkt, Doktorgrad vor dem Namen.
+      <div class="ex"><span class="y">Prof.&nbsp;Dr.-Ing. Anna Beispiel</span><span class="y">Dipl.-Ing.</span></div></div>
+  </div>
+</section>
+
+<section class="block" id="zahlen">
+  <h2>Zahlen, Datum, Nummern</h2>
+  <div class="rgrid">
+    <div class="rule" id="r53" data-rule="Zahlen: Ausschreiben" data-en="spelling out numbers numerals"><b>Ausschreiben</b>im Fließtext eins bis zwölf meist in Worten; mit Einheit, Prozent, Datum und in Tabellen Ziffern.
+      <div class="ex"><span class="y">drei Wochen</span><span class="y">3&nbsp;kg</span><span class="y">15 Teilnehmer</span></div></div>
+    <div class="rule" id="r54" data-rule="Zahlen: Tausender und Dezimalkomma" data-en="thousands separator decimal comma grouping digits"><b>Tausender, Dezimalkomma</b>Dreiergruppen mit schmalem Leerzeichen, auch nach dem Komma; vierstellige dürfen ungegliedert bleiben; Geldbeträge mit Punkt.
+      <div class="ex"><span class="y">12&#x202F;320&nbsp;km</span><span class="y">0,268&#x202F;39</span><span class="y">4.298,50&nbsp;€</span><span class="y">5000&nbsp;t</span></div></div>
+    <div class="rule" id="r55" data-rule="Zahlen: Nicht gliedern" data-en="ungrouped numbers postal codes"><b>Nie gliedern</b>Jahreszahlen, Postleitzahlen, Seitenzahlen.
+      <div class="ex"><span class="y">2026</span><span class="y">80331</span><span class="x">2.026</span></div></div>
+    <div class="rule" id="r56" data-rule="Zahlen: Ordinalzahlen" data-en="ordinal numbers"><b>Ordinalzahlen</b>mit Punkt; º ist spanisch und italienisch.
+      <div class="ex"><span class="y">der 3.&nbsp;Platz</span><span class="y">am 5.&nbsp;Mai</span><span class="x">3º</span></div></div>
+    <div class="rule" id="r57" data-rule="Datum: Schreibweisen" data-en="date format ISO 8601 calendar date year month day"><b>Datum</b>Für den Datenaustausch eignet sich die erweiterte ISO-Schreibweise Jahr-Monat-Tag. Im deutschen Fließtext ist der ausgeschriebene Monatsname eindeutig.
+      <div class="ex"><span class="y">2026-11-28</span><span class="y">05.01.2026</span><span class="y">5.&nbsp;Januar 2026</span><span class="x">26-11-28</span></div></div>
+    <div class="rule" id="r58" data-rule="Uhrzeit: Schreibweisen" data-en="time format 24 hour clock"><b>Uhrzeit</b>zweistellig mit Doppelpunkt (DIN 5008); im Fließtext auch ohne Null.
+      <div class="ex"><span class="y">08:30 Uhr</span><span class="y">8.30 Uhr</span><span class="y">von 9 bis 17 Uhr</span><span class="y">9–17 Uhr</span></div></div>
+    <div class="rule" id="r59" data-rule="Nummern: Telefon" data-en="telephone phone numbers"><b>Telefon</b>nach Funktion mit Leerzeichen, Durchwahl mit Bindestrich; international mit + ohne die Null.
+      <div class="ex"><span class="y">089 21889-0</span><span class="y">+49 89 21889-0</span><span class="x">+49 (0)89 21889-0</span><span class="x">089/21889</span></div></div>
+    <div class="rule" id="r60" data-rule="Nummern: IBAN, BIC, Postfach" data-en="bank account numbers post office box"><b>IBAN, BIC, Postfach</b>IBAN in Vierergruppen, BIC ungegliedert, Postfach von rechts in Zweiergruppen. Die Bankleitzahl entfällt seit SEPA.
+      <div class="ex"><span class="y">DE89 2581 0040 6372 8721 91</span><span class="y">Postfach 9 74 32</span></div></div>
+  </div>
+</section>
+
+<section class="block" id="groessen">
+  <h2>Größen und SI-Einheiten</h2>
+  <div class="grid2">
+    <div>
+      <h3 id="r61" data-rule="SI: Basisgrößen" data-en="SI base quantities units" style="margin-top:0">Basisgrößen</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Größe</th><th>Zeichen</th><th>Einheit</th><th></th></tr>
+        <tr><td>Länge</td><td><i class="q">l</i></td><td>Meter</td><td>m</td></tr>
+        <tr><td>Masse</td><td><i class="q">m</i></td><td>Kilogramm</td><td>kg</td></tr>
+        <tr><td>Zeit</td><td><i class="q">t</i></td><td>Sekunde</td><td>s</td></tr>
+        <tr><td>Elektrische Stromstärke</td><td><i class="q">I</i></td><td>Ampere</td><td>A</td></tr>
+        <tr><td>Thermodynamische Temperatur</td><td><i class="q">T</i>, <i class="q">Θ</i></td><td>Kelvin</td><td>K</td></tr>
+        <tr><td>Stoffmenge</td><td><i class="q">n</i></td><td>Mol</td><td>mol</td></tr>
+        <tr><td>Lichtstärke</td><td><i class="q">I</i><sub>v</sub></td><td>Candela</td><td>cd</td></tr>
+      </table></div>
+      <h3 id="r62" data-rule="SI: Vorsätze" data-en="SI metric prefixes">Vorsätze</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Vorsatz</th><th></th><th>Faktor</th><th>Vorsatz</th><th></th><th>Faktor</th></tr>
+        <tr><td>Quekto</td><td>q</td><td>10<sup>−30</sup></td><td>Deka</td><td>da</td><td>10<sup>1</sup></td></tr>
+        <tr><td>Ronto</td><td>r</td><td>10<sup>−27</sup></td><td>Hekto</td><td>h</td><td>10<sup>2</sup></td></tr>
+        <tr><td>Yokto</td><td>y</td><td>10<sup>−24</sup></td><td>Kilo</td><td>k</td><td>10<sup>3</sup></td></tr>
+        <tr><td>Zepto</td><td>z</td><td>10<sup>−21</sup></td><td>Mega</td><td>M</td><td>10<sup>6</sup></td></tr>
+        <tr><td>Atto</td><td>a</td><td>10<sup>−18</sup></td><td>Giga</td><td>G</td><td>10<sup>9</sup></td></tr>
+        <tr><td>Femto</td><td>f</td><td>10<sup>−15</sup></td><td>Tera</td><td>T</td><td>10<sup>12</sup></td></tr>
+        <tr><td>Piko</td><td>p</td><td>10<sup>−12</sup></td><td>Peta</td><td>P</td><td>10<sup>15</sup></td></tr>
+        <tr><td>Nano</td><td>n</td><td>10<sup>−9</sup></td><td>Exa</td><td>E</td><td>10<sup>18</sup></td></tr>
+        <tr><td>Mikro</td><td>µ</td><td>10<sup>−6</sup></td><td>Zetta</td><td>Z</td><td>10<sup>21</sup></td></tr>
+        <tr><td>Milli</td><td>m</td><td>10<sup>−3</sup></td><td>Yotta</td><td>Y</td><td>10<sup>24</sup></td></tr>
+        <tr><td>Zenti</td><td>c</td><td>10<sup>−2</sup></td><td>Ronna</td><td>R</td><td>10<sup>27</sup></td></tr>
+        <tr><td>Dezi</td><td>d</td><td>10<sup>−1</sup></td><td>Quetta</td><td>Q</td><td>10<sup>30</sup></td></tr>
+      </table></div>
+      <p class="note">Ronna, Quetta, Ronto und Quekto gelten seit 2022. Vorsätze nie doppelt und ohne Leerzeichen an der Einheit.</p>
+    </div>
+    <div>
+      <h3 id="r63" data-rule="SI: Abgeleitete Einheiten" data-en="SI derived units" style="margin-top:0">Abgeleitete Größen</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Größe</th><th>Zeichen</th><th>Einheit</th><th></th><th>gleich</th></tr>
+        <tr><td>Kraft</td><td><i class="q">F</i></td><td>Newton</td><td>N</td><td>kg⋅m/s²</td></tr>
+        <tr><td>Druck</td><td><i class="q">p</i></td><td>Pascal</td><td>Pa</td><td>N/m²</td></tr>
+        <tr><td>Energie, Arbeit</td><td><i class="q">E</i>, <i class="q">W</i></td><td>Joule</td><td>J</td><td>N⋅m</td></tr>
+        <tr><td>Leistung</td><td><i class="q">P</i></td><td>Watt</td><td>W</td><td>J/s</td></tr>
+        <tr><td>Frequenz</td><td><i class="q">f</i></td><td>Hertz</td><td>Hz</td><td>1/s</td></tr>
+        <tr><td>Celsius-Temperatur</td><td><i class="q">ϑ</i>, <i class="q">t</i></td><td>Grad Celsius</td><td>°C</td><td><i>t</i>/°C = <i>T</i>/K − 273,15</td></tr>
+        <tr><td>Ebener Winkel</td><td><i class="q">α</i>, <i class="q">φ</i></td><td>Radiant</td><td>rad</td><td>m/m</td></tr>
+        <tr><td>Elektrische Spannung</td><td><i class="q">U</i></td><td>Volt</td><td>V</td><td>W/A</td></tr>
+        <tr><td>Elektrische Ladung</td><td><i class="q">Q</i></td><td>Coulomb</td><td>C</td><td>A⋅s</td></tr>
+        <tr><td>Kapazität</td><td><i class="q">C</i></td><td>Farad</td><td>F</td><td>C/V</td></tr>
+        <tr><td>Widerstand</td><td><i class="q">R</i></td><td>Ohm</td><td>Ω</td><td>V/A</td></tr>
+        <tr><td>Leitwert</td><td><i class="q">G</i></td><td>Siemens</td><td>S</td><td>1/Ω</td></tr>
+        <tr><td>Magnetischer Fluss</td><td><i class="q">Φ</i></td><td>Weber</td><td>Wb</td><td>V⋅s</td></tr>
+        <tr><td>Flussdichte</td><td><i class="q">B</i></td><td>Tesla</td><td>T</td><td>Wb/m²</td></tr>
+        <tr><td>Induktivität</td><td><i class="q">L</i></td><td>Henry</td><td>H</td><td>Wb/A</td></tr>
+        <tr><td>Lichtstrom</td><td><i class="q">Φ</i><sub>v</sub></td><td>Lumen</td><td>lm</td><td>cd⋅sr</td></tr>
+        <tr><td>Beleuchtungsstärke</td><td><i class="q">E</i><sub>v</sub></td><td>Lux</td><td>lx</td><td>lm/m²</td></tr>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="rgrid">
+    <div class="rule" id="r64" data-rule="Größen: Größe gleich Zahlenwert mal Einheit" data-en="quantity equation unit numerical value"><b>Größe = Zahlenwert × Einheit</b><i class="q">Q</i> = {<i class="q">Q</i>} ⋅ [<i class="q">Q</i>]. Einheiten lassen sich wie Zahlen umformen: <i class="q">U</i> = 24&nbsp;V heißt <i class="q">U</i>/V = 24.</div>
+    <div class="rule" id="r65" data-rule="Größen: Zugeschnittene Größengleichung" data-en="numerical value equation"><b>Zugeschnittene Größengleichung</b>jede Größe durch ihre Einheit geteilt; gut für Ergebnisse und Faustformeln.
+      <div class="ex"><span class="n"><i class="q">U</i>/kV = 10<sup>−3</sup> ⋅ (<i class="q">R</i>/Ω) ⋅ (<i class="q">I</i>/A)</span></div></div>
+    <div class="rule" id="r66" data-rule="Größen: Kursiv" data-en="italic variables symbols"><b>Kursiv</b>Formelzeichen für Größen und Variablen, frei gewählte Funktionen.
+      <div class="ex"><span class="n"><i class="q">m</i>, <i class="q">U</i>, <i class="q">x</i>, <i class="q">f</i>(<i class="q">x</i>)</span></div></div>
+    <div class="rule" id="r67" data-rule="Größen: Steil" data-en="upright roman symbols units"><b>Steil</b>Einheiten, Zahlen, feste Funktionen und Konstanten, Indizes aus Wörtern, Elemente.
+      <div class="ex"><span class="n">kg, sin, lg, π, e, i, d<i class="q">x</i>, <i class="q">U</i><sub>eff</sub>, H<sub>2</sub>O</span></div></div>
+  </div>
+
+  <div class="grid2" style="margin-top:12px">
+    <div>
+      <h3 id="r68" data-rule="Größen: Tabellenköpfe und Achsen" data-en="table headings axis labels">Tabellenköpfe und Achsen</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Kopf</th><th></th></tr>
+        <tr class="good"><td><i class="q">U</i>/V</td><td>nach Norm</td></tr>
+        <tr class="good"><td><i class="q">U</i> in V</td><td>verbreitet und eindeutig</td></tr>
+        <tr class="good"><td><i class="q">E</i>/(V/m)</td><td>zusammengesetzte Einheit in Klammern</td></tr>
+        <tr class="good"><td>10<sup>3</sup>&nbsp;K/<i class="q">T</i></td><td>Kehrwert, skaliert</td></tr>
+        <tr class="bad"><td><i class="q">U</i> [V]</td><td>[<i class="q">U</i>] heißt „Einheit von <i class="q">U</i>“</td></tr>
+        <tr class="bad"><td><i class="q">U</i> in [V]</td><td>doppelt falsch</td></tr>
+      </table></div>
+      <p class="note">Darunter stehen reine Zahlen. Vorsätze gehören in den Kopf (<i class="q">P</i>/mW), nicht in die Zellen.</p>
+    </div>
+    <div>
+      <h3 id="r69" data-rule="Größen: Häufige Fehler bei Einheiten" data-en="common unit errors">Häufige Fehler</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Richtig</th><th>Falsch</th><th>Warum</th></tr>
+        <tr><td>kg</td><td>Kg, KG</td><td>k für Kilo, g für Gramm</td></tr>
+        <tr><td>km/h</td><td>kmh</td><td></td></tr>
+        <tr><td>h, min, s</td><td>Std., Min., sek</td><td>in technischen Texten</td></tr>
+        <tr><td>m², m³</td><td>qm, cbm</td><td>veraltet</td></tr>
+        <tr><td><i class="q">U</i><sub>eff</sub> = 230&nbsp;V</td><td>230&nbsp;V<sub>eff</sub></td><td>Index an die Größe</td></tr>
+        <tr><td>5&nbsp;kg</td><td>5&nbsp;kgs</td><td>kein Plural</td></tr>
+        <tr><td>kWh</td><td>KWh, kwh</td><td></td></tr>
+        <tr><td>l oder L</td><td>ltr.</td><td></td></tr>
+      </table></div>
+      <p class="note">Bei Verhältnissen entspricht 1&nbsp;ppm einem Millionstel. Beim Massenanteil sind das beispielsweise 1&nbsp;mg/kg.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="din5008">
+  <h2>Brief und E-Mail</h2>
+  <p class="lead">Gestaltung von Geschäftsbriefen nach DIN 5008:2020-03.</p>
+  <div class="rgrid">
+    <div class="rule" id="r70" data-rule="DIN 5008: Anschriftfeld" data-en="postal address block business letter"><b>Anschriftfeld</b>Rücksendeangabe und postalische Vermerke stehen oberhalb der Empfängeranschrift. Die Anschrift wird ohne Leerzeilen gesetzt. Zwischen Postleitzahl und Ort steht ein Leerzeichen.
+<pre><span class="dim">Einschreiben</span>
+Musterfirma GmbH
+Frau Dr. Anna Beispiel
+Hauptstraße 12
+80331 München</pre></div>
+    <div class="rule" id="r71" data-rule="DIN 5008: Auslandsanschrift" data-en="international mailing address"><b>Ausland</b>Ort und Land in Großbuchstaben, das Zielland in der letzten Zeile auf Deutsch, Englisch oder Französisch.
+<pre>Exemple SA
+12 rue de Rivoli
+75001 PARIS
+FRANKREICH</pre></div>
+    <div class="rule" id="r72" data-rule="DIN 5008: Betreff, Anrede, Gruß" data-en="subject line salutation greeting closing"><b>Betreff, Anrede, Gruß</b>Betreff ohne das Wort „Betreff“; Anrede mit Komma, danach nach den üblichen Regeln weiterschreiben (etwa „vielen Dank“ oder „Ihre Nachricht“); Grußformel ohne Komma.
+      <div class="ex"><span class="y">Sehr geehrte Frau Dr. Beispiel,</span><span class="y">Mit freundlichen Grüßen</span><span class="x">Mit freundlichen Grüßen,</span></div></div>
+    <div class="rule" id="r73" data-rule="DIN 5008: E-Mail" data-en="email business correspondence"><b>E-Mail</b>aussagekräftiger Betreff, Anrede, Absätze mit Leerzeile, keine Silbentrennung, Signatur mit Name, Firma und Kontakt.</div>
+    <div class="rule" id="r74" data-rule="DIN 5008: Absätze und Aufzählungen" data-en="paragraphs bullet lists"><b>Absätze, Aufzählungen</b>Leerzeile davor und danach; mehrzeilige Punkte untereinander mit Leerzeile.</div>
+    <div class="rule" id="r75" data-rule="DIN 5008: Abschnittsnummern" data-en="section numbering"><b>Abschnittsnummern</b>arabisch, Stufen mit Punkt, ohne Schlusspunkt, höchstens vier Stufen.
+      <div class="ex"><span class="y">1.2.3</span><span class="x">1.2.3.</span></div></div>
+    <div class="rule" id="r76" data-rule="Fußnoten: Stellung" data-en="footnote placement"><b>Fußnoten</b>hochgestellte Ziffern, fortlaufend. Gilt sie dem Satz, nach dem Satzzeichen; gilt sie einem Wort, direkt dahinter.
+      <div class="ex"><span class="y">… belegt.<sup>3</sup></span><span class="y">Die Norm<sup>4</sup> gilt …</span></div></div>
+    <div class="rule" id="r77" data-rule="Papierformate: A, B, C, DL" data-en="paper sizes envelope formats"><b>Papierformate in mm</b>A4 210 × 297, A5 148 × 210, A3 297 × 420, A6 105 × 148. Umschläge: C4 229 × 324 (A4 flach), C5 162 × 229 (A4 einmal gefalzt), C6 114 × 162, DIN lang 110 × 220.</div>
+  </div>
+</section>
+
+<section class="block" id="fehler">
+  <h2>Rechtschreibung und Grammatik</h2>
+  <div class="rgrid">
+    <div class="rule" id="r78" data-rule="Rechtschreibung: das oder dass" data-en="article that conjunction demonstrative das dass"><b>das / dass</b>„dass“ leitet einen Nebensatz ein; passt „dieses“ oder „welches“, ist es „das“.
+      <div class="ex"><span class="y">Ich hoffe, dass das Buch, das du hast, gut ist.</span></div></div>
+    <div class="rule" id="r79" data-rule="Rechtschreibung: seit oder seid" data-en="since versus are seit seid"><b>seit / seid</b>„Seid“ ist die ihr-Form von „sein“. „Seit“ nennt einen zeitlichen Ausgangspunkt oder leitet einen zeitlichen Nebensatz ein.
+      <div class="ex"><span class="y">Seit gestern seid ihr da.</span></div></div>
+    <div class="rule" id="r80" data-rule="Rechtschreibung: Groß und klein" data-en="capitalization capitalisation uppercase lowercase nominalization nominalisation substantivierung nominalisierung"><b>Groß und klein</b>Als Nomen gebrauchte Verben und Adjektive schreibt man groß. Ein Artikel oder ein Wort wie „etwas“ hilft beim Erkennen.
+      <div class="ex"><span class="y">beim Lesen</span><span class="y">etwas Neues</span><span class="y">im Allgemeinen</span><span class="y">des Weiteren</span><span class="y">im Voraus</span><span class="y">heute Abend</span><span class="y">abends</span></div></div>
+    <div class="rule" id="r81" data-rule="Rechtschreibung: Getrennt und zusammen" data-en="separate or joined spelling word spacing"><b>Getrennt und zusammen</b>
+      <div class="ex"><span class="y">wie viel</span><span class="y">zu viel</span><span class="y">zu Hause / zuhause</span><span class="y">kennenlernen</span><span class="x">wieviel</span></div></div>
+    <div class="rule" id="r82" data-rule="Komma: Pflicht" data-en="comma commas subordinate clauses infinitive groups"><b>Komma, Pflicht</b>Nebensätze werden mit Komma abgetrennt. Das gilt auch für satzwertige zu-Infinitivgruppen. In Aufzählungen steht vor „aber“ und „sondern“ ein Komma.
+      <div class="ex"><span class="y">Er kam, um zu helfen.</span><span class="y">Sie beschloss, früher nach Hause zu gehen.</span><span class="y">klein, aber fein</span></div></div>
+    <div class="rule" id="r83" data-rule="Komma: Kein Komma" data-en="commas in lists and comparisons"><b>Kein Komma</b>vor „und, oder, sowie, bzw.“ in Aufzählungen und bei Vergleichen ohne Verb.
+      <div class="ex"><span class="y">größer als ich</span><span class="y">Äpfel sowie Birnen</span><span class="x">größer, als ich</span></div></div>
+    <div class="rule" id="r84" data-rule="Doppelpunkt: Großschreibung" data-en="capitalization capitalisation after a colon"><b>Nach Doppelpunkt</b>ein selbstständiger Satz beginnt groß. Bei einer Wortgruppe gilt die übliche Groß- und Kleinschreibung.
+      <div class="ex"><span class="y">Merke: Der Ton macht die Musik.</span><span class="y">Mitbringen: alte Kleidung</span><span class="y">Mitbringen: Werkzeug</span></div></div>
+    <div class="rule" id="r85" data-rule="Gendern: Stand Rechtschreibrat" data-en="gender inclusive spelling"><b>Gendern</b>Das amtliche Regelwerk 2024 ordnet Sonderzeichen im Wortinneren zur Kennzeichnung aller Geschlechtsidentitäten außerhalb des Kernbestands der deutschen Orthografie ein. Paarformen und neutrale Bezeichnungen sind mögliche Schreibweisen.
+      <div class="ex"><span class="y">Kolleginnen und Kollegen</span><span class="y">Studierende</span><span class="n">Kolleg*innen</span></div></div>
+    <div class="rule" id="ss-eszett" data-rule="Rechtschreibung: ss oder ß" data-en="sharp s eszett double s Swiss spelling"><b>ss oder ß</b>Bei der Wahl zwischen ss und ß zählt der Laut davor. Nach einem kurzen betonten Vokal steht ss, nach einem langen Vokal oder einem Doppellaut steht ß. In der Schweiz und in Liechtenstein ist ss üblich.
+      <div class="ex"><span class="y">der Fluss – der Fuß</span><span class="y">reißen – gerissen</span><span class="y">Schweiz: Strasse</span></div></div>
+    <div class="rule" id="wider-wieder" data-rule="Rechtschreibung: wider oder wieder" data-en="again against often confused words"><b>wider oder wieder</b>„Wieder“ bedeutet häufig „noch einmal“ oder „zurück“. „Wider“ bedeutet „gegen“ oder „entgegen“.
+      <div class="ex"><span class="y">Sie liest den Brief wieder.</span><span class="y">wider Erwarten</span><span class="y">einer Behauptung widersprechen</span></div></div>
+    <div class="rule" id="anredepronomen" data-rule="Rechtschreibung: du, Sie und Ihr" data-en="formal informal address personal pronouns letters capitalization capitalisation"><b>du, Sie und Ihr</b>Die höfliche Anrede „Sie“ und das zugehörige „Ihr“ schreibt man groß. „Du“, „ihr“ und die zugehörigen Besitzwörter dürfen in Briefen an die angesprochene Person auch großgeschrieben werden.
+      <div class="ex"><span class="y">Haben Sie Ihren Schlüssel?</span><span class="y">Danke für deinen Brief.</span></div></div>
+    <div class="rule" id="einschub" data-rule="Komma: Einschübe und Zusätze" data-en="apposition commas parenthetical insertion nonrestrictive clause"><b>Einschübe und Zusätze</b>Ein eingeschobener erläuternder Zusatz erhält links und rechts ein Komma. Am Satzende übernimmt das Schlusszeichen die zweite Grenze.
+      <div class="ex"><span class="y">Mira, unsere Nachbarin, bringt Brot.</span><span class="y">Ich frage Mira, unsere Nachbarin.</span></div></div>
+    <div class="rule" id="komma-und" data-rule="Komma: vor und zwischen Hauptsätzen" data-en="comma before and independent main clauses conjunction"><b>Komma vor „und“</b>Zwischen selbstständigen Sätzen mit „und“ kann ein Komma die Gliederung verdeutlichen. Endet unmittelbar vor „und“ ein eingeschobener Nebensatz, braucht dieser sein schließendes Komma.
+      <div class="ex"><span class="y">Der Wind legt sich und wir starten.</span><span class="y">Sie prüft, ob es regnet, und packt den Schirm ein.</span></div></div>
+    <div class="rule wide" id="r86" data-rule="Rechtschreibung: Häufig falsch geschriebene Wörter" data-en="commonly misspelled words spelling mistakes"><b>Oft falsch geschrieben</b>
+      <div class="ex"><span class="y">Standard</span><span class="y">Voraussetzung</span><span class="y">widerspiegeln</span><span class="y">Rhythmus</span><span class="y">Reparatur</span><span class="y">Adresse</span><span class="y">aggressiv</span><span class="y">detailliert</span><span class="y">Entgelt</span><span class="y">endgültig</span><span class="y">tödlich</span><span class="y">nämlich</span><span class="y">ziemlich</span><span class="y">Interesse</span><span class="y">Galerie</span><span class="y">Maschine</span><span class="y">Lizenz</span><span class="y">Paket</span><span class="y">E-Mail</span><span class="y">Website</span></div>
+      <div class="ex"><span class="x">Standart</span><span class="x">Vorraussetzung</span><span class="x">wiederspiegeln</span><span class="x">Rhytmus</span><span class="x">Reperatur</span><span class="x">Addresse</span><span class="x">agressiv</span><span class="x">detailiert</span><span class="x">Entgeld</span><span class="x">entgültig</span><span class="x">tötlich</span><span class="x">nähmlich</span><span class="x">ziehmlich</span><span class="x">Interresse</span><span class="x">Gallerie</span><span class="x">Maschiene</span><span class="x">Lizens</span><span class="x">Packet</span><span class="x">Email</span><span class="x">Webseite (für die ganze Präsenz)</span></div></div>
+  </div>
+  <h3>Grammatik im Satz</h3>
+  <div class="rgrid">
+    <div class="rule" id="als-wie" data-rule="Grammatik: als oder wie" data-en="comparison comparative than as equality unequal clause"><b>als oder wie</b>Bei Gleichheit steht „wie“, nach einem Komparativ „als“. Ein vollständiger Vergleichssatz wird durch Komma abgetrennt.
+      <div class="ex"><span class="y">so breit wie die Tür</span><span class="y">breiter als die Tür</span><span class="y">breiter, als ich dachte</span></div></div>
+    <div class="rule" id="kongruenz" data-rule="Grammatik: Subjekt und Verb" data-en="subject verb agreement concord singular plural"><b>Subjekt und Verb</b>Das finite Verb richtet sich in Person und Zahl nach dem Subjekt. Eine Wortgruppe zwischen beiden kann eine andere Zahl haben.
+      <div class="ex"><span class="y">Die Liste der Teile liegt bereit.</span><span class="y">Die Teile der Maschine liegen bereit.</span></div></div>
+    <div class="rule" id="wechselpraeposition" data-rule="Grammatik: Dativ oder Akkusativ" data-en="dative accusative two way prepositions location direction"><b>Dativ oder Akkusativ</b>Bei räumlich gebrauchten Wechselpräpositionen wie „in“ und „auf“ bezeichnet der Dativ den Ort, der Akkusativ das Ziel. Auch eine Bewegung kann an einem Ort stattfinden.
+      <div class="ex"><span class="y">Sie läuft im Park.</span><span class="y">Sie läuft in den Park.</span></div></div>
+    <div class="rule" id="verbstellung" data-rule="Grammatik: Verbstellung im Hauptsatz und Nebensatz" data-en="word order verb position main clause subordinate clause"><b>Verbstellung</b>Im Aussagesatz steht das finite Verb meist an zweiter Stelle. Der erste Satzteil kann mehrere Wörter umfassen. In einem mit „weil“ oder „dass“ eingeleiteten Nebensatz steht das finite Verb gewöhnlich am Ende.
+      <div class="ex"><span class="y">Nach der Pause beginnt der Kurs.</span><span class="y">Ich bleibe, weil der Kurs gleich beginnt.</span></div></div>
+    <div class="rule" id="relativsatz" data-rule="Grammatik: Relativsatz und Relativpronomen" data-en="relative clause relative pronoun grammatical case gender number"><b>Relativpronomen</b>Das Bezugswort bestimmt Geschlecht und Zahl. Den Fall bestimmt die Aufgabe des Pronomens im Relativsatz. Ein eingeschobener Relativsatz hat auf beiden Seiten ein Komma.
+      <div class="ex"><span class="y">Der Mann, den ich sehe, winkt.</span><span class="y">Der Mann, dem ich helfe, winkt.</span></div></div>
+  </div>
+  <p class="note sources">Zum Nachschlagen · <a href="https://www.rechtschreibrat.com/DOX/RfdR_Amtliches-Regelwerk_2024.pdf">Amtliches Regelwerk (PDF)</a> · <a href="https://www.duden.de/sprachwissen/rechtschreibregeln/komma">Duden zur Kommasetzung</a> · <a href="https://grammis.ids-mannheim.de/systematische-grammatik/1448">IDS zu Dativ und Akkusativ</a></p>
+</section>
+
+<section class="block" id="zitieren">
+  <h2>Zitieren</h2>
+  <div class="rgrid">
+    <div class="rule" id="r87" data-rule="IEEE: Im Text" data-en="IEEE in text citations"><b>IEEE im Text</b>Nummer in eckigen Klammern nach erstem Auftreten; Leerzeichen davor, Satzzeichen danach.
+      <div class="ex"><span class="y">… belegt [3].</span><span class="y">wie in [2]</span><span class="y">[1], [4]</span><span class="y">[1]–[5]</span><span class="x">[1-5]</span></div></div>
+    <div class="rule" id="r88" data-rule="APA: Im Text" data-en="APA in text citations"><b>APA im Text</b>Name und Jahr, bei Zitaten mit Seite; ab drei Personen „et al.“.
+      <div class="ex"><span class="y">(Müller, 2024)</span><span class="y">(Müller &amp; Schmidt, 2024, S. 12)</span><span class="y">Weber et al. (2021)</span></div></div>
+    <div class="rule" id="r89" data-rule="IEEE: Literaturverzeichnis" data-en="IEEE references bibliography"><b>IEEE-Verzeichnis</b>nach Nummern; Vornamen abgekürzt, Artikeltitel in Anführungszeichen, Zeitschrift und Buch kursiv.
+<pre>[1] A. Müller and B. Schmidt, "Title of article,"
+    <i>Journal</i>, vol. 12, no. 3, pp. 45–67, Mar. 2024.
+[2] C. Weber, <i>Title of Book</i>, 2nd ed.
+    Berlin, Germany: Springer, 2021.
+[3] Organisation. "Title of page." Site name.
+    https://… (accessed Nov. 28, 2026).</pre></div>
+    <div class="rule" id="r90" data-rule="APA: Literaturverzeichnis" data-en="APA references bibliography"><b>APA-Verzeichnis</b>alphabetisch nach Nachnamen, hängender Einzug.
+<pre>Müller, A., &amp; Schmidt, B. (2024). Titel des
+    Artikels. <i>Zeitschrift, 12</i>(3), 45–67.
+    https://doi.org/10.1000/xyz
+Weber, C. (2021). <i>Titel des Buches</i>
+    (2. Aufl.). Springer.</pre></div>
+    <div class="rule wide" id="r91" data-rule="Zitieren: Allgemein" data-en="quotations citations omissions"><b>Allgemein</b>Wörtliche Zitate unverändert in Anführungszeichen; Auslassungen mit […], eigene Ergänzungen in eckigen Klammern. Einen Stil wählen und durchhalten. DIN ISO 690 regelt nur, welche Angaben nötig sind, nicht das Aussehen.</div>
+  </div>
+</section>
+
+<section class="block" id="englisch">
+  <h2>Englisch: was anders ist</h2>
+  <p class="lead">Die Tabelle zeigt verbreitete Schreibweisen. Bei Überschriften, Zitaten und dem Komma vor „and“ entscheidet auch der Stil der Publikation.</p>
+  <div class="tablewrap" style="margin-top:20px"><table>
+    <tr><th></th><th>Deutsch</th><th>Englisch (US)</th><th>Englisch (UK)</th></tr>
+    <tr id="r92" data-rule="Englisch: Anführungszeichen" data-en="English quotation marks quotes"><td>Anführungszeichen</td><td>„…“ ‚…‘</td><td>“…” ‘…’</td><td>‘…’ “…”</td></tr>
+    <tr id="r93" data-rule="Englisch: Satzzeichen am Zitat" data-en="English quotation punctuation"><td>Punkt und Komma am Zitat</td><td>nach Sinn</td><td>immer innen: “done,” she said</td><td>nach Sinn: ‘done’, she said</td></tr>
+    <tr id="r94" data-rule="Englisch: Gedankenstrich" data-en="English dash punctuation"><td>Gedankenstrich</td><td>a – b</td><td>a—b</td><td>a – b</td></tr>
+    <tr id="r95" data-rule="Englisch: Zahlen" data-en="English number format"><td>Zahlen</td><td>1.000,5 · 1&#x202F;000,5</td><td>1,000.5</td><td>1,000.5</td></tr>
+    <tr id="r96" data-rule="Englisch: Datum" data-en="English date format"><td>Datum</td><td>28.11.2026</td><td>11/28/2026, November 28, 2026</td><td>28/11/2026, 28 November 2026</td></tr>
+    <tr id="r97" data-rule="Englisch: Uhrzeit" data-en="English time format"><td>Uhrzeit</td><td>14:30 Uhr</td><td>2:30 p.m.</td><td>2.30 pm, 14:30</td></tr>
+    <tr id="r98" data-rule="Englisch: Prozent" data-en="English percent percentage"><td>Prozent</td><td>50&nbsp;%</td><td>50%, 50 percent</td><td>50%, 50 per cent</td></tr>
+    <tr id="r99" data-rule="Englisch: Abkürzungen" data-en="English abbreviations"><td>Abkürzungen</td><td>z.&#x202F;B., d.&#x202F;h.</td><td>e.g., i.e., Mr., Dr.</td><td>e.g. i.e. Mr Dr</td></tr>
+    <tr id="r100" data-rule="Englisch: Oxford comma" data-en="Oxford serial comma lists"><td>Komma vor „and“</td><td>nein</td><td>red, white, and blue</td><td>red, white and blue</td></tr>
+    <tr id="r101" data-rule="Englisch: Überschriften" data-en="English headings title case sentence case"><td>Überschriften</td><td>Satzschreibung</td><td>Title Case (z. B. APA)</td><td>Sentence case (z. B. ONS)</td></tr>
+    <tr id="r102" data-rule="Englisch: Schreibung" data-en="American British English spelling"><td>Schreibung</td><td></td><td>color, center, organize</td><td>colour, centre, organise</td></tr>
+  </table></div>
+  <div class="rgrid">
+    <div class="rule" id="r103" data-rule="Englisch: Großschreibung" data-en="English capitalization capitalisation"><b>Großschreibung</b>auch Wochentage, Monate, Sprachen, Nationalitäten. Einheiten wie im Deutschen; das ISO-Datum ist überall eindeutig.
+      <div class="ex"><span class="y">Monday</span><span class="y">German</span><span class="y">5&nbsp;kg</span><span class="y">2026-11-28</span></div></div>
+    <div class="rule" id="r104" data-rule="Englisch: Reihenfolge der Adjektive" data-en="English adjective order"><b>Reihenfolge der Adjektive</b>Meinung, Größe, Alter, Form, Farbe, Herkunft, Material, Zweck, Nomen.
+      <div class="ex"><span class="y">a lovely small old round red Italian glass vase</span><span class="x">a green big dragon</span></div></div>
+    <div class="rule wide" id="r105" data-rule="Englisch: Wissenschaftlich schreiben" data-en="academic scientific writing"><b>Wissenschaftlich schreiben</b>
+      <div class="tablewrap"><table>
+        <tr><th>Statt</th><th>Besser</th><th>Statt</th><th>Besser</th></tr>
+        <tr><td>a lot of, a couple of</td><td>many, several, eight</td><td>you can see</td><td>the results show</td></tr>
+        <tr><td>a bit, kind of</td><td>somewhat, slightly</td><td>very, extremely</td><td>a precise word: crucial</td></tr>
+        <tr><td>big, bad, good</td><td>large, poor, useful</td><td>always, never, perfect</td><td>typically, rarely, effective</td></tr>
+        <tr><td>get, give, show</td><td>obtain, provide, illustrate</td><td>obviously, naturally</td><td>weglassen</td></tr>
+        <tr><td>till</td><td>until</td><td>has got, serves to explain</td><td>has, explains</td></tr>
+        <tr><td>isn’t, can’t</td><td>is not, cannot</td><td>would of</td><td>would have</td></tr>
+        <tr><td>the below figure</td><td>the figure below, Fig. 3</td><td>mankind, firemen</td><td>humanity, firefighters</td></tr>
+      </table></div></div>
+  </div>
+</section>
+
+<!-- ===================== WERKZEUGE ===================== -->
+
+<section class="block tool" id="werkzeug">
+  <h2>Text verbessern</h2>
+  <p class="lead">Ersetzt Anführungszeichen, Apostrophe, Striche, Minus, Auslassungspunkte und Malzeichen und setzt geschützte Leerzeichen (z.&#x202F;B., §&nbsp;3, 12&nbsp;kg). Darunter steht jedes auffällige Zeichen des Textes, auch unsichtbare.</p>
+  <div class="grid2">
+    <div>
+      <label class="label" for="tool-in">Eingabe</label>
+      <textarea id="tool-in" spellcheck="false" placeholder='Er sagte: "Das geht zB von 9 bis 17 Uhr..."'></textarea>
+      <div class="toolbar"><label><input type="checkbox" id="tool-en"> Englische Anführungszeichen</label></div>
+    </div>
+    <div>
+      <label class="label" for="tool-out">Ergebnis</label>
+      <textarea id="tool-out" readonly></textarea>
+      <div class="toolbar"><span id="tool-count"></span><button type="button" class="pill" id="tool-copy" data-copy="" disabled>Ergebnis kopieren</button></div>
+    </div>
+  </div>
+  <details id="tool-changes" hidden>
+    <summary id="change-count">Änderungen</summary>
+    <ul id="change-list"></ul>
+  </details>
+  <div class="label" id="tool-chars-heading" hidden>Zeichen im Text</div>
+  <div class="findings" id="tool-chars"></div>
+</section>
+
+<section class="block tool" id="umwandeln">
+  <h2>Text umwandeln</h2>
+  <p class="lead">In Schreibschrift, Fraktur, Doppelstrich, hochgestellt, kopfstehend und mehr, und zurück in normalen Text. Klick auf ein Ergebnis kopiert es. Die Ausgabe verwendet besondere Unicode-Zeichen. Für gut durchsuchbaren und vorlesbaren Fließtext eignet sich normale Schrift.</p>
+  <label class="label" for="conv-in">Text</label>
+  <input id="conv-in" class="field" type="text" spellcheck="false" placeholder="Zeichen & Regeln">
+  <div class="outs" id="conv-out"></div>
+</section>
+
+<section class="block tool" id="formeln">
+  <h2>Formeln</h2>
+  <p class="lead">Schreibe eine Formel als LaTeX, Unicode oder in Kurzform, etwa <code>P = R*I_eff^2</code>. Ein Klick kopiert die gewünschte Ausgabe.</p>
+  <details class="formula-help"><summary>Welche Schreibweisen gehen?</summary>
+    <dl>
+      <dt>Quadratwurzel</dt><dd><code>sqrt(12)</code>, <code>sqr(12)</code>, <code>WURZEL(12)</code> oder <code>√12</code></dd>
+      <dt>Kubikwurzel</dt><dd><code>cbrt(27)</code> oder <code>∛27</code></dd>
+      <dt>Potenz und Quadrat</dt><dd><code>x^2</code>, <code>x**2</code> oder <code>pow(x,2)</code>. Bei Dezimalkomma trenne die Argumente mit Semikolon, etwa <code>POTENZ(1,5;2)</code>.</dd>
+      <dt>Bruch und Betrag</dt><dd><code>frac(a+b,c)</code> und <code>abs(x-1)</code></dd>
+    </dl>
+  </details>
+  <label class="label" for="f-in">Formel</label>
+  <input id="f-in" class="field" type="text" spellcheck="false" placeholder="P = R*I_eff^2">
+  <div class="toolbar"><label><input type="checkbox" id="f-italic" checked> Variablen kursiv (Unicode)</label></div>
+  <div class="outs" id="f-out"></div>
+</section>
+
+<section class="block tool" id="umrechnen">
+  <h2>Umrechnen</h2>
+  <p class="lead">Einheiten mit typografisch richtigem Ergebnis (Dezimalkomma, geschütztes Leerzeichen): <code>10 cm in m</code>, <code>5 in</code>, <code>20 °C in °F</code>, <code>1,5 kWh</code>. Eine Zahl allein zeigt Schreibweisen, römisch, hex und binär; römische Zahlen werden zurückgerechnet.</p>
+  <label class="label" for="u-in">Wert</label>
+  <input id="u-in" class="field" type="text" spellcheck="false" placeholder="10 cm in m">
+  <div class="outs" id="u-out"></div>
+</section>
+
+<section class="block tool" id="tastatur">
+  <h2>Mac-Tastatur (deutsch)</h2>
+  <p class="lead">Je Taste: links ohne und mit ⇧, rechts in Blau mit ⌥ und ⌥ ⇧. Unterstrichen sind Tottasten: erst die Taste, dann die Leertaste oder einen Buchstaben (⌥ N, dann n ergibt ñ). Klick kopiert.</p>
+  <div class="keyboard" id="keyboard"></div>
+</section>
+
+<section class="block tool" id="ersetzungen">
+  <h2>Textersetzungen</h2>
+  <p class="lead">Kürzel, die das System beim Tippen ersetzt; danach braucht es die Seite für die häufigsten Zeichen nicht mehr. macOS: Datei laden, dann unter Systemeinstellungen → Tastatur → Textersetzungen in die Liste ziehen. Windows: mit AutoHotkey v2 öffnen. Kürzel tippen, dann Leertaste.</p>
+  <div class="findings" id="repl-list"></div>
+  <div class="toolbar"><button type="button" class="pill" id="repl-mac">Für macOS laden</button><button type="button" class="pill" id="repl-win">Für Windows laden</button></div>
+</section>
+
+<p class="note">Hautton, Favoriten und häufig kopierte Zeichen werden lokal in diesem Browser gespeichert.</p>
+<p class="note">Weitere Grundlagen sind <a href="https://www.dinmedia.de/de/norm/din-5008/318422674">DIN 5008 für Geschäftskorrespondenz</a>, <a href="https://www.iso.org/standard/70907.html">ISO 8601-1 für Datumsangaben</a>, ISO 80000, die SI-Broschüre (BIPM), der IEEE Reference Guide und APA 7. Mac-Kürzel aus der deutschen Tastaturbelegung von macOS, Windows-Codes aus Windows-1252.</p>
+</main>
+</div>
+
+<div class="detail" id="detail" role="region" aria-label="Zeichendetails"><div class="frame"><div class="dbody"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="keys.js?v=4030c6cfdf"></script>
+<script data-index="search-data.js?v=1fa9fad6f6" src="docs.js?v=0d48257c50"></script>
+<script src="tools.js?v=39afb6d5a5"></script>
+</body>
+</html>
