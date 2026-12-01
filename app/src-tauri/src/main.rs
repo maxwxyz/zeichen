@@ -46,7 +46,7 @@ const LIBRARIES: &[(&str, &str, &str)] = &[
 ];
 
 /// Tray icon: the coloured app icon, or an outline that follows light and dark.
-const ICON_COLOR: &[u8] = include_bytes!("../icons/128x128.png");
+const ICON_COLOR: &[u8] = include_bytes!("../icons/tray/color.png");
 const ICON_OUTLINE_DARK: &[u8] = include_bytes!("../icons/tray/outline-dark.png");
 const ICON_OUTLINE_LIGHT: &[u8] = include_bytes!("../icons/tray/outline-light.png");
 const ICON_STYLES: [(&str, &str); 2] = [("outline", "Kontur"), ("color", "Farbig")];
@@ -96,8 +96,6 @@ fn open_url(url: &str) {
     let _ = std::process::Command::new("xdg-open").arg(url).spawn();
 }
 
-const WINDOW_WIDTH: f64 = 440.0;
-const WINDOW_HEIGHT: f64 = 540.0;
 const GAP: f64 = 6.0;
 
 /// Where the shortcut was pressed: the app to return to and whether it had a text field.
@@ -200,10 +198,13 @@ fn place(app: &AppHandle, win: &WebviewWindow, anchor: Option<platform::Anchor>)
         let _ = win.center();
         return;
     };
-    let left = x.min(pos.x + size.width - WINDOW_WIDTH - GAP).max(pos.x + GAP);
+    // The window keeps the size the user dragged it to.
+    let window_size = win.outer_size().map(|s| s.to_logical::<f64>(win.scale_factor().unwrap_or(1.0))).unwrap_or(tauri::LogicalSize::new(440.0, 540.0));
+    let (window_width, window_height) = (window_size.width, window_size.height);
+    let left = x.min(pos.x + size.width - window_width - GAP).max(pos.x + GAP);
     let mut top = y + h + GAP;
-    if top + WINDOW_HEIGHT > pos.y + size.height - GAP {
-        top = (y - WINDOW_HEIGHT - GAP).max(pos.y + GAP);
+    if top + window_height > pos.y + size.height - GAP {
+        top = (y - window_height - GAP).max(pos.y + GAP);
     }
     // macOS places windows in logical points; Windows and Linux convert a logical
     // position with the window's current screen, so give them physical pixels.
@@ -223,16 +224,19 @@ fn close(app: &AppHandle) {
 /// Called by the page with the chosen character.
 #[tauri::command]
 fn pick(app: AppHandle, text: String, target: State<Target>) {
-    let editable = target.0.lock().unwrap().editable;
+    let (editable, certain) = { let t = target.0.lock().unwrap(); (t.editable, t.certain) };
     close(&app);
     let app = app.clone();
     std::thread::spawn(move || {
         let clipboard = app.state::<Clipboard>();
         let mut guard = clipboard.0.lock().unwrap();
         let Some(cb) = guard.as_mut() else { return };
-        if !editable {
-            let _ = cb.set_text(text);
-            return;
+        if !editable || !certain {
+            // Copy too when the text field was not recognised, so nothing is lost.
+            let _ = cb.set_text(text.clone());
+            if !editable {
+                return;
+            }
         }
         // Give the other app time to take the focus back. Key events go out on
         // the main thread: macOS requires that for the keyboard layout lookup.
@@ -240,7 +244,7 @@ fn pick(app: AppHandle, text: String, target: State<Target>) {
         let previous = cb.get_text();
         // Short text, and anything while the clipboard holds an image or files,
         // is typed: the clipboard stays untouched. Longer text is pasted.
-        let typed = text.chars().count() <= 40 && !text.contains('\n') || previous.is_err() && cb.get_image().is_ok();
+        let typed = !certain || text.chars().count() <= 40 && !text.contains('\n') || previous.is_err() && cb.get_image().is_ok();
         if typed {
             let _ = app.run_on_main_thread(move || platform::type_text(&text));
             return;
@@ -262,6 +266,17 @@ fn hide(app: AppHandle) {
     close(&app);
 }
 
+/// Whether inserting can work (macOS needs the Accessibility permission).
+#[tauri::command]
+fn permission() -> bool {
+    platform::trusted()
+}
+
+#[tauri::command]
+fn open_permission() {
+    platform::open_permission_settings();
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
@@ -276,7 +291,7 @@ fn main() {
         )
         .manage(Target::default())
         .manage(Clipboard(Mutex::new(arboard::Clipboard::new().ok())))
-        .invoke_handler(tauri::generate_handler![pick, hide])
+        .invoke_handler(tauri::generate_handler![pick, hide, permission, open_permission])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -364,12 +379,27 @@ fn main() {
                 .build(app)?;
             use_icon_style(app.handle(), &read_setting(app.handle(), "symbol.txt").unwrap_or_default());
 
+            // The size the user dragged the window to, kept as "width height" in logical pixels.
+            if let Some((w, h)) = read_setting(app.handle(), "fenster.txt").and_then(|s| {
+                let mut it = s.split_whitespace().filter_map(|n| n.parse::<f64>().ok());
+                Some((it.next()?, it.next()?))
+            }) {
+                let _ = window(app.handle()).set_size(tauri::LogicalSize::new(w.clamp(320.0, 1200.0), h.clamp(300.0, 1200.0)));
+            }
+
             // Clicking elsewhere closes the window, like a menu.
             let handle = app.handle().clone();
             window(&handle).on_window_event(move |event| {
                 match event {
                     WindowEvent::Focused(false) => {
                         let _ = window(&handle).hide();
+                    }
+                    WindowEvent::Resized(size) => {
+                        let win = window(&handle);
+                        if win.is_visible().unwrap_or(false) {
+                            let s = size.to_logical::<f64>(win.scale_factor().unwrap_or(1.0));
+                            write_setting(&handle, "fenster.txt", &format!("{} {}", s.width.round(), s.height.round()));
+                        }
                     }
                     WindowEvent::ThemeChanged(_) => apply_icon(&handle, &read_setting(&handle, "symbol.txt").unwrap_or_default()),
                     _ => {}

@@ -31,6 +31,8 @@ extern "C" {
     fn AXValueGetValue(value: CFTypeRef, kind: u32, out: *mut c_void) -> bool;
     fn AXIsProcessTrustedWithOptions(options: CFTypeRef) -> bool;
     fn AXUIElementSetMessagingTimeout(element: AXUIElementRef, seconds: f32) -> i32;
+    fn AXUIElementSetAttributeValue(element: AXUIElementRef, attribute: CFStringRef, value: CFTypeRef) -> i32;
+    fn AXIsProcessTrusted() -> bool;
 }
 
 /// Reads an attribute; the returned object releases itself.
@@ -58,17 +60,31 @@ fn text_cursor(element: &CFType, range: &CFType) -> Option<CGRect> {
 }
 
 pub fn capture() -> Target {
+    // Without the permission nothing can be read; insert anyway (and copy), see `certain`.
+    let unknown = Target { editable: true, certain: false, ..Target::default() };
+    if !trusted() {
+        return unknown;
+    }
     let system = unsafe { CFType::wrap_under_create_rule(AXUIElementCreateSystemWide()) };
     // A hung app would otherwise block every query for several seconds.
     unsafe { AXUIElementSetMessagingTimeout(system.as_CFTypeRef(), 0.25) };
-    let Some(focused) = attribute(&system, "AXFocusedUIElement") else { return Target::default() };
+    // Electron apps (Slack, VS Code, Claude) build their accessibility tree only on request.
+    let app = attribute(&system, "AXFocusedApplication");
+    if let Some(app) = &app {
+        let name = CFString::new("AXManualAccessibility");
+        unsafe { AXUIElementSetAttributeValue(app.as_CFTypeRef(), name.as_concrete_TypeRef(), CFBoolean::true_value().as_CFTypeRef()) };
+    }
+    let focused = app.as_ref().and_then(|a| attribute(a, "AXFocusedUIElement")).or_else(|| attribute(&system, "AXFocusedUIElement"));
+    // Some apps (Firefox until its accessibility starts) report no element: insert anyway.
+    let Some(focused) = focused else { return unknown };
     let role = attribute(&focused, "AXRole")
         .and_then(|r| r.downcast::<CFString>())
         .map(|r| r.to_string())
         .unwrap_or_default();
     // A selection range marks a text element; a whole web page or a label is not one.
     let range = attribute(&focused, "AXSelectedTextRange");
-    let editable = range.is_some() && !matches!(role.as_str(), "AXWebArea" | "AXStaticText" | "AXGroup");
+    let text_role = matches!(role.as_str(), "AXTextField" | "AXTextArea" | "AXComboBox" | "AXSearchField");
+    let editable = text_role || range.is_some() && !matches!(role.as_str(), "AXWebArea" | "AXStaticText" | "AXGroup");
     let anchor = range.as_ref().and_then(|r| text_cursor(&focused, r)).map(|rect| Anchor {
         x: rect.x,
         y: rect.y,
@@ -80,7 +96,17 @@ pub fn capture() -> Target {
     } else {
         String::new()
     };
-    Target { editable, anchor, selection, window: 0 }
+    Target { editable, certain: true, anchor, selection, window: 0 }
+}
+
+/// Whether macOS allows reading other apps and sending keys (Accessibility).
+pub fn trusted() -> bool {
+    unsafe { AXIsProcessTrusted() }
+}
+
+/// Opens System Settings at Privacy & Security → Accessibility.
+pub fn open_permission_settings() {
+    let _ = std::process::Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility").spawn();
 }
 
 /// Hiding the app hands the focus back to the app that had it before.

@@ -417,3 +417,16 @@ a.pill { color: var(--accent); text-decoration: none; }
 .snippet-row { display: grid; grid-template-columns: 8rem minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
 .snippet-row .field { font-size: 14px; padding: 6px 10px; max-width: none; }
 .snippet-row textarea { resize: vertical; min-height: 2.4em; }
+
+/* App: preselected first result, permission notice, resize grip. */
+.app #results .active { border-color: var(--accent); background-color: var(--tint); }
+.app .notice:not([hidden]) {
+    display: block; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--accent);
+    border-radius: var(--radius); background: var(--tint); font-size: 13px; line-height: 1.45;
+}
+.app .notice .pill { margin-top: 8px; }
+.resize-grip {
+    position: fixed; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; z-index: 30;
+    background: linear-gradient(135deg, transparent 55%, var(--muted) 55%, var(--muted) 62%, transparent 62%, transparent 75%, var(--muted) 75%, var(--muted) 82%, transparent 82%);
+    opacity: 0.6;
+}

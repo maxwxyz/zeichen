@@ -11,7 +11,7 @@
 try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.getItem('docsTheme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1d1f'/%3E%3Ctext x='16' y='24' font-size='22' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3E%E2%80%9E%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="webfonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="zeichen.css?v=82a02567e8">
+<link rel="stylesheet" href="zeichen.css?v=d145403726">
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
@@ -89,6 +89,7 @@ try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.ge
   <h2>Favoriten</h2>
   <p class="lead">Ein Klick kopiert das Zeichen, die Detailleiste zeigt seine Codes. Rechtsklick oder ⌘D bzw. Strg+D setzt oder entfernt einen Favoriten, ebenso ☆ in der Detailleiste.</p>
   <div class="tiles" id="favtiles"></div>
+  <div class="app-only notice" id="perm-banner" hidden><b>Einfügen braucht eine Freigabe.</b> Erlaube „Zeichen“ unter Datenschutz &amp; Sicherheit → Bedienungshilfen. Bis dahin wird nur kopiert. <button type="button" class="pill" id="perm-open">Einstellungen öffnen</button></div>
   <div class="app-only app-tools"><button type="button" class="pill" id="fav-edit">Favoriten bearbeiten</button><button type="button" class="pill" id="snip-edit">Textbausteine</button><span class="note" id="fav-hint">Rechtsklick oder ⌘D bzw. Strg+D auf ein Zeichen setzt einen Favoriten.</span></div>
   <div class="app-only" id="frequent-block"><h3>Häufig</h3><div class="chips" id="frequent"></div></div>
   <div class="app-only" id="snippet-editor" hidden>
@@ -640,7 +641,7 @@ Weber, C. (2021). <i>Titel des Buches</i>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="keys.js?v=4030c6cfdf"></script>
-<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=1a1ed8dd8f"></script>
+<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=db770d3b69"></script>
 <script src="tools.js?v=e6f96d7f43"></script>
 </body>
 </html>

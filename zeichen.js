@@ -891,7 +891,8 @@ function find(raw) {
       : tokens.every((t, i) => matchDe(fold(name + ' ' + set), t) || matchEn(enName(c), i));
     if (hit) add(c);
   }
-  const rules = findRules(q, single, code);
+  // The app inserts characters; rules stay on the website.
+  const rules = document.documentElement.classList.contains('app') ? [] : findRules(q, single, code);
   const emoji = single || (code && !/^\d+$/.test(q)) ? [] : findEmoji(q).filter(c => !seen.has(c));
   emoji.forEach(c => seen.add(c));
   let uni = [];
@@ -1011,6 +1012,7 @@ function runSearch() {
       : '<p class="note">Suchdaten werden geladen …</p>';
   }
   $('#results .out').innerHTML = html;
+  if (appPick) $('#results [data-text], #results [data-c]')?.classList.add('active');
   const count = r.page.length + r.emoji.length + r.near.length + r.rules.length + r.uni.length;
   status.textContent = ready ? `${count} Treffer` : indexFailed ? 'Suchdaten teilweise verfügbar' : 'Suchdaten werden geladen';
   markFavs();
@@ -1186,6 +1188,17 @@ if (appPick) {
     input.select();
   });
   window.__TAURI__.event.listen('edit-snippets', () => openSnippetEditor(true));
+  // Without the macOS Accessibility permission the app can only copy; say so.
+  const checkPermission = () => appCall('permission').then(ok => { $('#perm-banner').hidden = ok !== false; });
+  window.__TAURI__.event.listen('shown', checkPermission);
+  checkPermission();
+  $('#perm-open').addEventListener('click', () => appCall('open_permission'));
+  // Grip in the corner: drag to resize the window; the app keeps the size.
+  const grip = document.createElement('div');
+  grip.className = 'resize-grip';
+  grip.title = 'Größe ändern';
+  grip.addEventListener('pointerdown', e => { e.preventDefault(); window.__TAURI__.window.getCurrentWindow().startResizeDragging('SouthEast'); });
+  document.body.append(grip);
   input.focus();
 }
 

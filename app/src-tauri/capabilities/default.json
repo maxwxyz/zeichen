@@ -1,7 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The search window may listen to the 'shown' event and call the app's own commands.",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "description": "The search window may listen to its events, call the app's own commands and be resized from its corner.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-resize-dragging"
+  ]
 }

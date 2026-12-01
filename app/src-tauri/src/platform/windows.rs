@@ -23,6 +23,7 @@ pub fn capture() -> Target {
         let mut corner = POINT { x: info.rcCaret.left, y: info.rcCaret.top };
         ClientToScreen(info.hwndCaret, &mut corner);
         target.editable = true;
+        target.certain = true;
         target.anchor = Some(Anchor {
             x: corner.x as f64,
             y: corner.y as f64,

@@ -3,7 +3,7 @@
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-pub use macos::{capture, request_permissions, restore};
+pub use macos::{capture, open_permission_settings, request_permissions, restore, trusted};
 
 #[cfg(windows)]
 mod windows;
@@ -21,6 +21,14 @@ pub fn capture() -> Target {
 pub fn restore(_app: &tauri::AppHandle, _target: &Target) {}
 #[cfg(target_os = "linux")]
 pub fn request_permissions() {}
+
+/// Only macOS asks for a permission to read other apps and send keys.
+#[cfg(not(target_os = "macos"))]
+pub fn trusted() -> bool {
+    true
+}
+#[cfg(not(target_os = "macos"))]
+pub fn open_permission_settings() {}
 
 /// Whether the taskbar is light; only Windows reports it (see windows.rs).
 #[cfg(not(windows))]
@@ -43,6 +51,8 @@ pub struct Anchor {
 pub struct Target {
     /// A text field had the focus: insert instead of copying.
     pub editable: bool,
+    /// The text field was recognised. Otherwise the app inserts and also copies.
+    pub certain: bool,
     pub anchor: Option<Anchor>,
     /// Text selected in that app (macOS); the window starts with it as the query.
     pub selection: String,

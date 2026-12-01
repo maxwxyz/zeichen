@@ -7,6 +7,8 @@ Die App läuft im Hintergrund, auf dem Mac in der Menüleiste, unter Windows und
 | macOS | ⌃ ⌥ Z |
 | Windows, Linux | Strg + Alt + Z |
 
+Der erste Treffer ist vorausgewählt: Enter fügt ihn ein. Das Fenster lässt sich an der Ecke unten rechts größer ziehen; die Größe bleibt gespeichert (`fenster.txt`). Regeln zeigt die App nicht, die bleiben auf der Website; verbesserter Text erscheint weiter als Vorschlag.
+
 Tippen sucht wie auf der Website (Name, Zeichen, `+-`, `U+2013`, `⌥-`, `\alpha`, Emoji). Ohne Eingabe stehen Favoriten und häufig genutzte Zeichen da. Pfeiltasten wählen, Enter oder Klick übernimmt, Esc leert die Suche und schließt beim zweiten Mal.
 
 - **War ein Textfeld aktiv,** öffnet sich das Fenster an der Einfügemarke und die Auswahl wird dort eingefügt: kurze Texte direkt getippt, ohne die Zwischenablage; längere über die Zwischenablage, die danach wieder ihren vorherigen Text hat. Enthält sie ein Bild oder Dateien, wird getippt und die Zwischenablage nicht angefasst.
@@ -38,7 +40,9 @@ Feste Kombinationen statt frei aufgenommener: Der Mac registriert eine Taste nac
 | Fenster an der Einfügemarke | in den meisten Apps; in Browsern und Electron-Apps teils am Mauszeiger | in klassischen Textfeldern (Office, Editor); in Browsern meist am Mauszeiger | am Mauszeiger |
 | Direkt einfügen | ja | ja, wo die Einfügemarke erkannt wird | nein, nur kopieren |
 
-macOS fragt beim ersten Start nach der Freigabe unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**. Ohne sie kopiert die App nur. Unter Linux mit Wayland verlangt die Tastenkombination je nach Desktop eine Bestätigung des Systems.
+macOS fragt beim ersten Start nach der Freigabe unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**. Fehlt sie, zeigt das Fenster einen Hinweis mit Knopf zu den Einstellungen, und die App kopiert nur. Weil die App nicht dauerhaft signiert ist, sieht macOS jeden neuen Build als neue App: den alten Eintrag entfernen und neu erlauben.
+
+Electron-Apps (Slack, VS Code, Claude) bittet die App, ihre Textfelder zu melden. Meldet eine App kein Feld (etwa Firefox, bevor dessen Bedienungshilfen laufen), fügt sie trotzdem ein und legt den Text zusätzlich in die Zwischenablage. Unter Linux mit Wayland verlangt die Tastenkombination je nach Desktop eine Bestätigung des Systems.
 
 Die Kombination ist für eine deutsche Tastatur eingestellt: Auf dem Mac zählt die Position der Taste, deshalb steht im Code die Y-Position einer US-Tastatur. Weitere Kombinationen kommen in `src-tauri/src/main.rs` in die Liste `SHORTCUTS`.
 

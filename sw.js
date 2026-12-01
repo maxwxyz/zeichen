@@ -1,8 +1,8 @@
 // Only cache resources belonging to this Zeichen release. The build stamps the URLs.
-const VERSION = 'c9ff8f5ee2';
+const VERSION = '3b8e7c426a';
 const PREFIX = 'mw-zeichen-';
 const CACHE = PREFIX + VERSION;
-const FILES = ["./", "zeichen.css?v=82a02567e8", "keys.js?v=4030c6cfdf", "search-data.js?v=3a126ae6c9", "zeichen.js?v=1a1ed8dd8f", "tools.js?v=e6f96d7f43", "webfonts/inter-latin.woff2"];
+const FILES = ["./", "zeichen.css?v=d145403726", "keys.js?v=4030c6cfdf", "search-data.js?v=3a126ae6c9", "zeichen.js?v=db770d3b69", "tools.js?v=e6f96d7f43", "webfonts/inter-latin.woff2"];
 const scope = new URL(self.registration.scope);
 const assets = new Map(FILES.map(file => {
   const url = new URL(file, scope);
