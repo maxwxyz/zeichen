@@ -7,10 +7,10 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Persönliches Nachschlagewerk: Sonderzeichen zum Kopieren, Schreibregeln nach Duden und DIN 5008, Einheiten, Zitieren, Englisch.">
 <title>Zeichen &amp; Regeln</title>
-<script>try { var t = JSON.parse(localStorage.getItem('docsTheme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<script>try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.getItem('docsTheme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1d1f'/%3E%3Ctext x='16' y='24' font-size='22' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3E%E2%80%9E%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="webfonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="docs.css?v=ce7f3a7f0a">
+<link rel="stylesheet" href="zeichen.css?v=ce7f3a7f0a">
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
@@ -88,7 +88,7 @@
   <h2>Favoriten</h2>
   <p class="lead">Ein Klick kopiert das Zeichen. In der Detailleiste findest du seine Codes und kannst es mit ☆ als Favorit speichern.</p>
   <div class="tiles" id="favtiles"></div>
-  <div class="toolbar"><button type="button" class="pill" id="fav-export" title="Favoriten als Liste für docs.js kopieren">Liste kopieren</button><button type="button" class="pill" id="fav-reset">Zurücksetzen</button></div>
+  <div class="toolbar"><button type="button" class="pill" id="fav-export" title="Favoriten als Liste für zeichen.js kopieren">Liste kopieren</button><button type="button" class="pill" id="fav-reset">Zurücksetzen</button></div>
 </section>
 
 <!-- ===================== ZEICHEN ===================== -->
@@ -631,7 +631,7 @@ Weber, C. (2021). <i>Titel des Buches</i>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="keys.js?v=4030c6cfdf"></script>
-<script data-index="search-data.js?v=1fa9fad6f6" src="docs.js?v=0d48257c50"></script>
-<script src="tools.js?v=39afb6d5a5"></script>
+<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=12b184a2e4"></script>
+<script src="tools.js?v=e51312e5b5"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Review und Umsetzungsplan für Zeichen & Regeln
 
-Stand 30. November 2026. Unter `docs/` liegen ein Nachschlagewerk und seine Werkzeuge in einer gemeinsamen HTML-Seite.
+Stand 30. November 2026. Unter `zeichen/` liegen ein Nachschlagewerk und seine Werkzeuge in einer gemeinsamen HTML-Seite.
 
 | Priorität | Befund | Umsetzung und Abnahme |
 | --- | --- | --- |
@@ -12,9 +12,9 @@ Stand 30. November 2026. Unter `docs/` liegen ein Nachschlagewerk und seine Werk
 
 ## Vergleich
 
-SYMBL gruppiert Zeichen nach ihrem Verwendungszweck und bietet häufige Symbole direkt zum Kopieren an. Docs hat dafür bereits Sammlungen, Favoriten und häufig kopierte Zeichen. Eine zusätzliche Einstiegsmöglichkeit fehlt bei der Emoji-Suche. [SYMBL](https://symbl.cc/de/)
+SYMBL gruppiert Zeichen nach ihrem Verwendungszweck und bietet häufige Symbole direkt zum Kopieren an. Zeichen hat dafür bereits Sammlungen, Favoriten und häufig kopierte Zeichen. Eine zusätzliche Einstiegsmöglichkeit fehlt bei der Emoji-Suche. [SYMBL](https://symbl.cc/de/)
 
-amp-what macht die Suche mit anklickbaren Beispielen sichtbar und verbindet die gefundene Darstellung mit ihren Kodierungen. In Docs bieten sich dafür dieselbe Suchzeile und die vorhandene Detailleiste an. [amp-what](https://www.amp-what.com/)
+amp-what macht die Suche mit anklickbaren Beispielen sichtbar und verbindet die gefundene Darstellung mit ihren Kodierungen. In Zeichen bieten sich dafür dieselbe Suchzeile und die vorhandene Detailleiste an. [amp-what](https://www.amp-what.com/)
 
 ## Prüfung
 
@@ -25,7 +25,7 @@ amp-what macht die Suche mit anklickbaren Beispielen sichtbar und verbindet die 
 
 ## Daten und Pflege
 
-- Deutsche und englische Kurzbezeichnungen, Stichwörter, Flaggen, Berufs- und Hautvarianten stammen aus Emojibase. Das Paket bündelt Unicode/CLDR sowie Shortcodes. Für Discord dient das JoyPixels-Preset, für Slack das iamcal-Preset. Diese beiden Zuordnungen sind Community-Daten. [Datensätze](https://emojibase.dev/docs/datasets/) · [Shortcode-Presets](https://emojibase.dev/docs/shortcodes/)
+- Deutsche und englische Kurzbezeichnungen, Stichwörter, Flaggen, Berufs- und Hautvarianten stammen aus Emojibase. Das Paket bündelt Unicode/CLDR sowie Shortcodes. Für Discord dient das JoyPixels-Preset, für Slack das iamcal-Preset. Diese beiden Zuordnungen sind Community-Daten. [Datensätze](https://emojibase.dev/zeichen/datasets/) · [Shortcode-Presets](https://emojibase.dev/zeichen/shortcodes/)
 - Bei Teams durchsucht die Seite die veröffentlichten englischen Namen und Reaktions-IDs mit Unicode-Entsprechung. Die Detailleiste nennt sie als Suchnamen. Einige benutzerdefinierte Reaktionen teilen sich ein Unicode-Ersatzzeichen. Beim Kopieren entsteht dieses Zeichen. [Microsoft Teams](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/teams-reactions-reference)
 - Die zusätzlichen Apple-Begriffe sind eine Auswahl aus den deutschen und englischen `AppleName.strings` von CoreEmoji auf macOS sowie Apples Beschreibung der „I love you“-Geste. „iPhone“ und „iOS“ sind Suchpräfixe für Apple. Die Samsung-Aliasse stammen aus der Samsung Community. Eine vollständige Liste der Suchwörter der Galaxy-Tastatur liegt hier nicht vor. Windows-Beispiele umfassen „Clippy“ für 📎. [Apple](https://www.apple.com/mu/newsroom/2017/10/apple-reveals-new-emoji-coming-to-iphone-and-ipad-including-i-love-you/) · [Samsung Community](https://eu.community.samsung.com/t5/util/emoticonspopuppage) · [Windows](https://blogs.windows.com/windows-insider/2021/10/14/announcing-windows-11-insider-preview-build-22478/)
 - Die Celsius-Tabelle zeigt die Umrechnung zwischen Temperaturwerten. Für Temperaturdifferenzen entsprechen 1 °C und 1 K einander. [BIPM, SI-Broschüre](https://www.bipm.org/en/publications/si-brochure)
@@ -45,7 +45,7 @@ Eine lokale Voreinstellung gilt für die Emoji-Sammlung und allgemeine Suchtreff
 
 ## Ergebnis der Prüfung
 
-Der Build liefert 10.517 Unicode-Einträge und 3.972 eindeutige Emoji einschließlich Varianten. Der Emoji-Index benötigt rund 161 KiB mit gzip. Der reguläre Build, die JavaScript-Syntax und die Docs-Versionsstempel wurden geprüft.
+Der Build liefert 10.517 Unicode-Einträge und 3.972 eindeutige Emoji einschließlich Varianten. Der Emoji-Index benötigt rund 161 KiB mit gzip. Der reguläre Build, die JavaScript-Syntax und die Zeichen-Versionsstempel wurden geprüft.
 
 | Test im lokalen Firefox | Ergebnis |
 | --- | --- |
@@ -53,23 +53,23 @@ Der Build liefert 10.517 Unicode-Einträge und 3.972 eindeutige Emoji einschlie�
 | Flagge, Beruf mit Hautton, Direktlink und Favorit | Die gesamte Codepunktfolge bleibt erhalten. Beim Kopiertest wurde das Argument der Zwischenablage im Browser aufgezeichnet. |
 | Fünf Hauttöne, Standardfarbe und Rückkehr zu allen Varianten | Sammlung und Suche folgen der Auswahl. Neuladen behält sie bei. Explizit gesuchte Varianten bleiben erreichbar. |
 | 320, 390, 768, 1024 und 1440 CSS-Pixel, hell und dunkel | Kein horizontaler Seitenüberlauf. Bei 320 px passen Titel, Darstellungswahl und Detailaktionen ins Fenster. |
-| Datenabruf mit HTTP 503, erneuter Versuch, anschließend Offline-Neuladen | Fehlermeldung und erneutes Laden funktionieren. Sowohl `/docs/` als auch `/docs/index.html` öffnen sich aus dem Cache und finden Teams-Aliasse. |
+| Datenabruf mit HTTP 503, erneuter Versuch, anschließend Offline-Neuladen | Fehlermeldung und erneutes Laden funktionieren. Sowohl `/zeichen/` als auch `/zeichen/index.html` öffnen sich aus dem Cache und finden Teams-Aliasse. |
 | Werkzeuge | Hex-/Binärzahlen, Zoll, Celsius, Leistungseinheiten, falsche Zieleinheiten sowie Beispiele für Textverbesserung, Textumwandlung und Formeln geprüft. |
 
-Geräte-Emoji wurden anhand ihrer Zeichenfolge geprüft. Aussehen und Bezeichnungen können je nach Betriebssystem, Geräteschrift und App-Version abweichen. Physische Geräte und eine vollständige Prüfung der DIN-Volltexte waren nicht Teil des Tests. Der separate websiteweite Fingerprint-Check meldet drei offene Verweise außerhalb von Docs in `3d/` und `color/`.
+Geräte-Emoji wurden anhand ihrer Zeichenfolge geprüft. Aussehen und Bezeichnungen können je nach Betriebssystem, Geräteschrift und App-Version abweichen. Physische Geräte und eine vollständige Prüfung der DIN-Volltexte waren nicht Teil des Tests. Der separate websiteweite Fingerprint-Check meldet drei offene Verweise außerhalb von Zeichen in `3d/` und `color/`.
 
 ## Zweiter Review am 30. November 2026
 
 | Bereich | Befund und Korrektur |
 | --- | --- |
-| Auffindbarkeit | Ein öffentlicher Kommentar in der robots.txt nannte den Pfad. Der Kommentar ist entfernt. Die Docs sind in der lokalen Website unverlinkt und fehlen in Sitemap und llms.txt. Die Apache-Regel im Docs-Ordner sendet für Seite, Skripte und Daten `X-Robots-Tag: noindex, nofollow, noarchive` sowie `Referrer-Policy: no-referrer`. Die Seite bleibt per Direktlink erreichbar. |
+| Auffindbarkeit | Ein öffentlicher Kommentar in der robots.txt nannte den Pfad. Der Kommentar ist entfernt. Die Zeichen sind in der lokalen Website unverlinkt und fehlen in Sitemap und llms.txt. Die Apache-Regel im Zeichen-Ordner sendet für Seite, Skripte und Daten `X-Robots-Tag: noindex, nofollow, noarchive` sowie `Referrer-Policy: no-referrer`. Die Seite bleibt per Direktlink erreichbar. |
 | Navigation und Gestaltung | Das mobile Inhaltsverzeichnis lässt sich öffnen und zeigt alle Bereiche einschließlich der Werkzeuge. Desktop und Mobilansicht verwenden dieselben Links. Die Überschrift enthält nur den Seitentitel. Markierte Zeichen in Beispielen sind per Tastatur erreichbar. Der Fokus folgt Suchtreffern zur Regel bzw. vom Zeichen zu seinen Aktionen. |
 | Suche und Zwischenablage | Alle gezählten Regeltreffer sind zugänglich. Eingefügte Einzelzeichen erscheinen auch außerhalb des Zeichenindex. Mehrteilige Emoji lassen sich über die angezeigten JavaScript-, CSS- und numerischen HTML-Codes wiederfinden. Im Direktlink kopiert das große Zeichen die vollständige Folge. |
 | Offlinebetrieb | Der Service Worker verwendet die versionierten Asset-URLs. Bei Serverfehlern kann er eine bereits gespeicherte Fassung liefern. Ein fehlgeschlagener Cache-Schreibzugriff verwirft die erfolgreiche Netzwerkantwort nicht. |
 | Werkzeuge | Verschachtelte Wurzeln, Mikro- und Ohmzeichen liefern gültige LaTeX-Ausgaben. Der Umrechner unterscheidet Milli- und Megawatt, erkennt `0.125` als Dezimalzahl, verarbeitet große ganzzahlige Eingaben bei der Basenumrechnung und rechnet 32 °F exakt in 0 °C um. |
 | Fachtexte | Briefbeispiel und Normverweis, Kommasetzung bei Infinitivgruppen, Großschreibung nach Doppelpunkt und die Erläuterung von ppm wurden korrigiert. |
 
-**Nachweis.** Lokaler Apache mit den .htaccess-Dateien des Projekts, HTTP-Prüfung für fünf Docs-URLs und die Startseite als Gegenprobe. Firefox mit temporärem Profil bei 320, 390, 768, 861, 1024, 1440 und 1920 CSS-Pixeln, jeweils hell und dunkel. Geprüft wurden unter anderem Menü, Fokus, Zwischenablage-Aufruf, Hautton, Favoriten, Ladefehler, HTTP 503 mit vorhandenem Cache und Neuladen ohne Netzwerk. Die HTML-Prüfung bestätigt 26 gültige interne Sprunglinks und die lokalen Asset-Versionen. Der separate siteweite Fingerprint-Check meldete beim zweiten Review drei fremde Verweise in charts/ und color/. Der öffentliche Indexstatus und die Konfiguration des Produktivservers wurden nicht abgefragt.
+**Nachweis.** Lokaler Apache mit den .htaccess-Dateien des Projekts, HTTP-Prüfung für fünf Zeichen-URLs und die Startseite als Gegenprobe. Firefox mit temporärem Profil bei 320, 390, 768, 861, 1024, 1440 und 1920 CSS-Pixeln, jeweils hell und dunkel. Geprüft wurden unter anderem Menü, Fokus, Zwischenablage-Aufruf, Hautton, Favoriten, Ladefehler, HTTP 503 mit vorhandenem Cache und Neuladen ohne Netzwerk. Die HTML-Prüfung bestätigt 26 gültige interne Sprunglinks und die lokalen Asset-Versionen. Der separate siteweite Fingerprint-Check meldete beim zweiten Review drei fremde Verweise in charts/ und color/. Der öffentliche Indexstatus und die Konfiguration des Produktivservers wurden nicht abgefragt.
 
 **Quellen.** Für die Indexierung müssen Suchmaschinen das Ausschlusssignal abrufen können. [Google Search Central](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
 
@@ -79,7 +79,7 @@ Für Infinitivgruppen gilt § 73 des amtlichen Regelwerks. Die Bedeutung von ppm
 
 ## Nachprüfung der lokalen Dateiöffnung
 
-Beim Öffnen von `docs/index.html` über eine Datei-URL konnte WebKit die beiden JSON-Indizes nicht per `fetch` laden. Im lokalen Firefox gelang derselbe Abruf. Die Seite lädt den gemeinsamen, versionierten Suchindex jetzt als klassisches Skript. Der Build behält die JSON-Dateien für frühere Seitenstände bei. Die neue Seite benötigt zur Suche nur `search-data.js`.
+Beim Öffnen von `zeichen/index.html` über eine Datei-URL konnte WebKit die beiden JSON-Indizes nicht per `fetch` laden. Im lokalen Firefox gelang derselbe Abruf. Die Seite lädt den gemeinsamen, versionierten Suchindex jetzt als klassisches Skript. Der Build behält die JSON-Dateien für frühere Seitenstände bei. Die neue Seite benötigt zur Suche nur `search-data.js`.
 
 Der macOS-Test `swift scripts/test-search.swift` öffnet die Datei in WebKit und prüft die Treffer über das sichtbare Suchfeld. Zu den Fällen gehören „europa“ (🇪🇺), „flag“ (Flaggen), „island“ (🇮🇸) und „schwitzend lachen“ (😅). Das ausdrücklich eingegebene Discord-Kürzel `:island:` führt zur Insel 🏝️. Die Emoji-Sammlung liegt im Abschnitt „Sammlungen“. Im Inhaltsverzeichnis folgt auf „Favoriten“ wieder „Leerzeichen“.
 

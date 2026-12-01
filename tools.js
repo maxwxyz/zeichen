@@ -1,6 +1,6 @@
 // Zeichen & Regeln, tools: text improver and character check, text styles,
 // formulas, unit converter, keyboard map, text replacements.
-// Uses the helpers of docs.js ($, esc, shown, nameOf, graphemes, loadIndex, …).
+// Uses the helpers of zeichen.js ($, esc, shown, nameOf, graphemes, loadIndex, …).
 'use strict';
 
 const row = (label, value, note = '') => `<div class="out-row"><span class="out-label">${esc(label)}</span>` +

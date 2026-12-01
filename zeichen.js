@@ -215,6 +215,14 @@ const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } },
 };
+// Settings saved before the page was renamed from docs to zeichen.
+for (const key of ['Favs', 'Recent', 'Counts', 'Theme', 'EmojiTone']) {
+  try {
+    const old = localStorage.getItem('docs' + key);
+    if (old !== null && localStorage.getItem('zeichen' + key) === null) localStorage.setItem('zeichen' + key, old);
+    localStorage.removeItem('docs' + key);
+  } catch (e) { /* private mode */ }
+}
 
 const DE = new Map();    // character -> German name
 const HINT = new Map();  // character -> why not to use it
@@ -271,7 +279,7 @@ function codes(c) {
 // ===================== Rendering =====================
 
 const TONES = ['Alle Hauttöne', 'Hell', 'Mittelhell', 'Mittel', 'Mitteldunkel', 'Dunkel', 'Standardfarbe'];
-let preferredTone = store.get('docsEmojiTone', 0);
+let preferredTone = store.get('zeichenEmojiTone', 0);
 if (!Number.isInteger(preferredTone) || !TONES[preferredTone]) preferredTone = 0;
 function toneControl() {
   return `<label class="tone">Hautton <select data-tone>${TONES.map((name, i) =>
@@ -295,10 +303,10 @@ function savedChars(key, fallback = []) {
   return Array.isArray(list) ? [...new Set(list.filter(c => typeof c === 'string' && c.length))] : [...fallback];
 }
 function savedCounts() {
-  const value = store.get('docsCounts', {});
+  const value = store.get('zeichenCounts', {});
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
-let favs = savedChars('docsFavs', DEFAULT_FAVS);
+let favs = savedChars('zeichenFavs', DEFAULT_FAVS);
 const isFav = c => favs.includes(c);
 
 function tileHTML(c, name = nameOf(c)) {
@@ -327,7 +335,7 @@ function renderFavs() {
 }
 // Most copied first, recent ones break ties.
 function renderRecent() {
-  const counts = savedCounts(), recent = savedChars('docsRecent');
+  const counts = savedCounts(), recent = savedChars('zeichenRecent');
   const list = recent.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0)).slice(0, 18);
   $('#recent').innerHTML = list.length ? list.map(chipHTML).join('') : '<p class="note">Noch nichts kopiert</p>';
 }
@@ -398,7 +406,7 @@ function hideDetail(restoreFocus = false) {
   detailTrigger = null;
   current = null;
 }
-// Direct links: …/docs/#U+2013 opens the details of that character.
+// Direct links: …/zeichen/#U+2013 opens the details of that character.
 const linkTo = c => new URL('#U+' + cps(c).map(hex).join('-'), location.href).href;
 function openFromHash() {
   const m = location.hash.match(/^#U\+([0-9A-F]{2,6}(?:-[0-9A-F]{2,6})*)$/i);
@@ -437,10 +445,10 @@ async function writeRich(html, text) {
   } catch (e) { return writeClipboard(text); }
 }
 function recordCopy(c) {
-  store.set('docsRecent', [c, ...savedChars('docsRecent').filter(x => x !== c)].slice(0, 40));
+  store.set('zeichenRecent', [c, ...savedChars('zeichenRecent').filter(x => x !== c)].slice(0, 40));
   const counts = savedCounts();
   counts[c] = (counts[c] || 0) + 1;
-  store.set('docsCounts', counts);
+  store.set('zeichenCounts', counts);
   renderRecent();
 }
 async function copyChar(el) {
@@ -455,7 +463,7 @@ async function copyChar(el) {
 }
 function toggleFav(c) {
   favs = isFav(c) ? favs.filter(x => x !== c) : [...favs, c];
-  store.set('docsFavs', favs);
+  store.set('zeichenFavs', favs);
   renderFavs();
   markFavs();
   showDetail(c);
@@ -477,7 +485,7 @@ document.addEventListener('change', e => {
   if (!e.target.matches('[data-tone]')) return;
   const inResults = !!e.target.closest('#results');
   preferredTone = Number(e.target.value);
-  store.set('docsEmojiTone', preferredTone);
+  store.set('zeichenEmojiTone', preferredTone);
   $('[data-tone-control] select').value = String(preferredTone);
   renderEmojiSet();
   emojiLimit = EMOJI_PAGE;
@@ -511,7 +519,7 @@ document.addEventListener('click', async e => {
     say(ok ? 'Liste kopiert' : 'Kopieren nicht möglich');
     return;
   }
-  if (t.closest('#fav-reset')) { favs = DEFAULT_FAVS.slice(); store.set('docsFavs', null); renderFavs(); markFavs(); say('Favoriten zurückgesetzt'); return; }
+  if (t.closest('#fav-reset')) { favs = DEFAULT_FAVS.slice(); store.set('zeichenFavs', null); renderFavs(); markFavs(); say('Favoriten zurückgesetzt'); return; }
   if (t.closest('.close')) { hideDetail(true); return; }
   const theme = t.closest('[data-theme-set]');
   if (theme) { setTheme(theme.dataset.themeSet); return; }
@@ -556,7 +564,7 @@ document.addEventListener('focusin', e => { const ch = e.target.closest('[data-c
 function setTheme(mode) {
   if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.dataset.theme = mode;
-  store.set('docsTheme', mode);
+  store.set('zeichenTheme', mode);
   $$('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeSet === mode));
 }
 
@@ -937,9 +945,9 @@ function loadIndex(retry = false) {
     script.src = indexURL;
     script.onload = script.onerror = () => {
       script.remove();
-      const data = window.docsSearchData;
+      const data = window.zeichenSearchData;
       if (data) {
-        delete window.docsSearchData;
+        delete window.zeichenSearchData;
         ROWS = data.unicode.rows;
         entities = data.unicode.entities;
         INDEX = new Map(ROWS.map(r => [r[0], r]));
@@ -991,7 +999,7 @@ function spy() {
 
 // ===================== Start =====================
 
-setTheme(store.get('docsTheme', 'auto'));
+setTheme(store.get('zeichenTheme', 'auto'));
 renderSets();
 markExamples();
 markFavs();

@@ -1,8 +1,8 @@
-// Only cache resources belonging to this Docs release. The build stamps the URLs.
-const VERSION = '70e07dd002';
-const PREFIX = 'mw-docs-';
+// Only cache resources belonging to this Zeichen release. The build stamps the URLs.
+const VERSION = '3165041eb0';
+const PREFIX = 'mw-zeichen-';
 const CACHE = PREFIX + VERSION;
-const FILES = ["./", "docs.css?v=ce7f3a7f0a", "keys.js?v=4030c6cfdf", "search-data.js?v=1fa9fad6f6", "docs.js?v=0d48257c50", "tools.js?v=39afb6d5a5", "webfonts/inter-latin.woff2"];
+const FILES = ["./", "zeichen.css?v=ce7f3a7f0a", "keys.js?v=4030c6cfdf", "search-data.js?v=3a126ae6c9", "zeichen.js?v=12b184a2e4", "tools.js?v=e51312e5b5", "webfonts/inter-latin.woff2"];
 const scope = new URL(self.registration.scope);
 const assets = new Map(FILES.map(file => {
   const url = new URL(file, scope);
@@ -15,7 +15,7 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
-    .filter(key => (key.startsWith(PREFIX) && key !== CACHE) || key === 'd23828df9a')
+    .filter(key => (key.startsWith(PREFIX) && key !== CACHE) || key.startsWith('mw-docs-') || key === 'd23828df9a')
     .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
