@@ -42,7 +42,7 @@ Für einen HTTP-Test lokal das Upload-ZIP in ein leeres Verzeichnis entpacken un
 
 ## GitHub und manueller Upload
 
-Der [GitHub-Workflow](.github/workflows/build.yml) läuft bei Pushes auf `main`, bei Pull Requests und bei manuellem Start. Er baut den Datenbestand erneut, prüft ihn auf Abweichungen, öffnet das entpackte Release in WebKit und hinterlegt das ZIP als Artefakt **docs-upload**.
+Der [GitHub-Workflow](.github/workflows/build.yml) läuft bei Pushes auf `main`, bei Pull Requests und bei manuellem Start. Er läuft auf Linux, baut den Datenbestand erneut, prüft JavaScript, Versionsstempel und Paketinhalt sowie Abweichungen vom eingecheckten Stand und hinterlegt das ZIP als Artefakt **docs-upload**. Den WebKit-Browsertest führt er nicht aus, weil der macOS braucht und macOS-Runner bei privaten Repositorys die freien Minuten zehnfach verbrauchen. Vor einem Upload deshalb lokal `make browser-test` ausführen.
 
 In GitHub unter **Actions → Docs prüfen und Upload-ZIP bauen → erfolgreicher Lauf → Artifacts** das Artefakt herunterladen. Das GitHub-Downloadarchiv enthält `docs.zip`. Dieses innere ZIP entpacken und seinen Inhalt wie oben beschrieben übertragen. Alternativ erzeugt `make release` das Upload-ZIP direkt auf deinem Rechner. Der Webserver-Upload erfolgt manuell.
 
