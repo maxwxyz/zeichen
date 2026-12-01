@@ -1,0 +1,25 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Zeichen",
+        "url": "index.html?app",
+        "width": 440,
+        "height": 540,
+        "resizable": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "shadow": true,
+        "center": true,
+        "minWidth": 320,
+        "minHeight": 300,
+        "maxWidth": 1200,
+        "maxHeight": 1200,
+        "transparent": true
+      }
+    ]
+  }
+}

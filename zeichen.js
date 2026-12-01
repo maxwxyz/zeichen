@@ -111,7 +111,8 @@ const DEFAULT_FAVS = ['\u00A0', '\u202F', '„', '“', '‚', '‘', '»', '«'
 const SYN = {
   marks: ['mark'], quotes: ['quotation'], arrows: ['arrow'], spaces: ['space'],
   brackets: ['bracket', 'parenthesis'], nonbreaking: ['no break', 'non breaking'],
-  pfeil: ['arrow'], links: ['left'], rechts: ['right'], oben: ['up', 'upper'], unten: ['down', 'lower'],
+  pfeil: ['arrow'], links: ['left'], rechts: ['right'], linker: ['left'], linke: ['left'], linken: ['left'],
+  rechter: ['right'], rechte: ['right'], rechten: ['right'], oben: ['up', 'upper'], unten: ['down', 'lower'],
   hoch: ['up', 'superscript'], doppelt: ['double'], einfach: ['single'], herz: ['heart'], stern: ['star', 'asterisk'],
   kreis: ['circle'], eingekreist: ['circled'], kreuz: ['cross', 'x mark', 'dagger', 'ballot x'], haken: ['check'], hakchen: ['check'],
   kastchen: ['ballot box'], quadrat: ['square'], dreieck: ['triangle'], raute: ['diamond', 'number sign'],
@@ -224,7 +225,8 @@ const hex = n => n.toString(16).toUpperCase().padStart(4, '0');
 const segmenter = 'Segmenter' in Intl ? new Intl.Segmenter('de', { granularity: 'grapheme' }) : null;
 const graphemes = s => segmenter ? [...segmenter.segment(s)].map(x => x.segment) : [...s];
 // Lower case without accents, ß as ss, ä/ae as a: "groesse", "größe" and "grosse" are the same word.
-const fold = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/([aou])e/g, '$1');
+// Only inside a word: "toe", "true", "glue" and "ae" (for æ) stay as typed.
+const fold = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/([aou])e(?=\p{L})/gu, '$1');
 // Matches at a word start; "arrow" does not find "narrow".
 const atWord = (hay, term) => (' ' + hay.replace(/[-,()/]/g, ' ')).includes(' ' + term);
 const shown = c => INVISIBLE[c] ? `<span class="inv">${INVISIBLE[c]}</span>` : esc(/^\p{M}$/u.test(c) ? '◌' + c : c);
@@ -474,6 +476,8 @@ async function writeRich(html, text) {
 }
 // App mode (index.html?app inside the desktop app): the app inserts or copies the
 // character itself and closes its window.
+// In the app on macOS and Linux the body scrolls inside the rounded window, not the page.
+const toTop = () => { window.scrollTo({ top: 0 }); document.body.scrollTop = 0; };
 const appCall = (cmd, args) => window.__TAURI__?.core.invoke(cmd, args);
 const appPick = document.documentElement.classList.contains('app') && window.__TAURI__ ? text => appCall('pick', { text }) : null;
 function recordCopy(c) {
@@ -543,7 +547,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.closest('.star')) { toggleFav(current); $('.star').focus({ preventScroll: true }); return; }
-  if (t.closest('.similar')) { rulesOnly.checked = false; input.value = current; runSearch(); loadIndex().then(runSearch); window.scrollTo({ top: 0 }); return; }
+  if (t.closest('.similar')) { rulesOnly.checked = false; input.value = current; runSearch(); loadIndex().then(runSearch); toTop(); return; }
   if (t.closest('#fav-export')) {
     // Invisible characters as \u escapes, so the line stays readable in the code.
     const literal = c => INVISIBLE[c] ? `'\\u${hex(c.codePointAt(0))}'` : `'${c.replace(/[\\']/g, '\\$&')}'`;
@@ -667,6 +671,9 @@ const rulesOnly = $('#rules-only');
 rulesOnly.addEventListener('change', () => { hideDetail(); runSearch(); });
 const EMOJI_PAGE = 12;
 let limit = 300, emojiLimit = EMOJI_PAGE;
+// Filler words that name nothing; single letters stay (a, e) because they are searched for.
+const STOPWORDS = new Set(['nach', 'fur', 'das', 'der', 'die', 'den', 'dem', 'des', 'mit', 'von', 'zum', 'zur', 'ein', 'eine', 'einen',
+  'the', 'of', 'for', 'with', 'zeichen', 'symbol', 'sign', 'character']);
 const SYNF = Object.fromEntries(Object.entries(SYN).map(([k, v]) => [fold(k), v]));
 
 const validScalar = n => Number.isInteger(n) && n >= 0 && n <= 0x10FFFF && !(n >= 0xD800 && n <= 0xDFFF);
@@ -781,17 +788,22 @@ function findEmoji(raw) {
 
 function edits(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  // Damerau distance: an adjacent swap (pfiel → pfeil) counts as one edit.
+  let before = null, prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const row = [i];
-    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (before && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    before = prev;
     prev = row;
   }
   return prev[b.length];
 }
 let VOCAB = null;
 function correct(tokens) {
-  VOCAB ??= [...new Set([...DE.values(), ...UNITS.map(u => u.title)].flatMap(s => fold(s).split(/[^a-z0-9]+/)).filter(w => w.length > 3))];
+  VOCAB ??= [...new Set([...DE.values(), ...UNITS.map(u => u.title), ...[...emojiIndex.values()].flatMap(e => [e.label, ...e.names])].flatMap(s => fold(s).split(/[^a-z0-9]+/)).filter(w => w.length > 3))];
   let changed = false;
   const out = tokens.map(t => {
     if (t.length < 4) return t;
@@ -851,15 +863,26 @@ function findRules(q, single, code) {
     .sort((a, b) => a.rank - b.rank).map(hit => hit.u);
 }
 function find(raw) {
-  const q = trim(raw), f = fold(q), tokens = f.replace(/non[- ‑]breaking/g, 'nonbreaking')
-    .replace(/(?<=\p{L})[-‑](?=\p{L})/gu, ' ').split(/\s+/).filter(Boolean);
-  const code = parseCode(q);
+  const q = trim(raw), f = fold(q);
+  const split = s => s.replace(/non[- ‑]breaking/gi, 'nonbreaking').replace(/(?<=\p{L})[-‑](?=\p{L})/gu, ' ').split(/\s+/).filter(Boolean);
+  // Filler words ("Pfeil nach rechts", "Zeichen für Euro") would match no name; drop them
+  // as long as something else is left. The typed tokens keep case and spelling.
+  let tokens = split(f), raws = split(q);
+  if (raws.length !== tokens.length) raws = tokens;
+  const keep = tokens.map(t => !STOPWORDS.has(t));
+  if (keep.some(Boolean) && keep.some(k => !k)) {
+    tokens = tokens.filter((_, i) => keep[i]);
+    raws = raws.filter((_, i) => keep[i]);
+  }
+  // A number that only names a control character (10, 31) searches as text.
+  let code = parseCode(q)?.filter(c => !/[\u0000-\u001F\u007F-\u009F]/.test(c)) ?? null;
+  if (code && !code.length) code = null;
   const single = emojiIndex.has(q) || graphemes(q).length === 1 ? q : null;
   if (rulesOnly.checked) {
     return { rules: findRules(q, single, code), page: [], emoji: [], near: [], uni: [], tokens };
   }
   // fold() turns "ue" into "u" for German; English Unicode names need the word as typed too.
-  const typed = q.toLowerCase().replace(/(?<=\p{L})[-‑](?=\p{L})/gu, ' ').split(/\s+/).filter(Boolean);
+  const typed = raws.map(t => t.toLowerCase());
   const terms = tokens.map((t, i) => typed.length === tokens.length && typed[i] !== t ? [...alternatives(t), typed[i]] : alternatives(t));
   const matchEn = (hay, i) => terms[i].some(word => atWord(hay, word));
   const alias = Object.hasOwn(ALIAS, q.toLowerCase()) ? graphemes(ALIAS[q.toLowerCase()]) : [];
@@ -880,24 +903,37 @@ function find(raw) {
     const wanted = (macKey[1].includes('⇧') ? '⌥ ⇧ ' : '⌥ ') + macKey[2].toUpperCase();
     for (const [c, keys] of Object.entries(MAC)) if (keys === wanted || keys === wanted + ' ␣') add(c);
   }
-  if (!single && !code && tokens.length) {
-    for (const [c, words] of Object.entries(NICKNAMES)) if (tokens.every(t => matchDe(fold(words), t))) add(c);
-  }
   if (code) code.filter(c => !/[\u0000-\u001F\u007F-\u009F]/.test(c)).forEach(add);
   if (single && !/[\u0000-\u001F\u007F-\u009F]/.test(single)) add(single);
+  // Found by name: the character called exactly so first („Winkel“ → ∠), then names
+  // with the word, then names starting with it, then nicknames and partial words.
+  const named = [];
+  if (!single && !code && tokens.length) {
+    for (const [c, words] of Object.entries(NICKNAMES)) if (tokens.every(t => matchDe(fold(words), t))) named.push(c);
+  }
   for (const [set, list] of Object.entries(TILES)) for (const [c, name] of list) {
     const hit = single ? c === single
       : code ? code.includes(c)
       : tokens.every((t, i) => matchDe(fold(name + ' ' + set), t) || matchEn(enName(c), i));
-    if (hit) add(c);
+    if (hit) named.push(c);
   }
+  const rank = c => {
+    const words = fold(nameOf(c)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (words.join(' ') === tokens.join(' ')) return 0;
+    if (tokens.every(t => words.includes(t))) return 1;
+    if (tokens.every(t => words.some(w => w.startsWith(t)))) return 2;
+    return 3;
+  };
+  const ranked = [...new Set(named)].map((c, i) => [c, rank(c), i]);
+  ranked.sort((a, b) => a[1] - b[1] || a[2] - b[2]);
+  ranked.forEach(([c]) => add(c));
   // The app inserts characters; rules stay on the website.
   const rules = document.documentElement.classList.contains('app') ? [] : findRules(q, single, code);
   const emoji = single || (code && !/^\d+$/.test(q)) ? [] : findEmoji(q).filter(c => !seen.has(c));
   emoji.forEach(c => seen.add(c));
   let uni = [];
   if (ROWS && !code && !single && tokens.length) {
-    uni = ROWS.filter(r => tokens.every((t, i) => matchEn(r[1], i) || r[2] === '&' + t + ';'));
+    uni = ROWS.filter(r => tokens.every((t, i) => matchEn(r[1], i) || r[2] === '&' + raws[i] + ';' || r[2] === '&' + typed[i] + ';'));
     const score = r => (tokens.includes(r[1]) ? 0 : 1000) + r[1].length;
     uni.sort((a, b) => score(a) - score(b));
     uni = uni.map(r => String.fromCodePoint(r[0]));
@@ -1024,7 +1060,7 @@ input.addEventListener('input', () => {
   if (narrow.matches && trim(input.value)) contents.open = false;
   limit = 300;
   emojiLimit = EMOJI_PAGE;
-  window.scrollTo({ top: 0 });
+  toTop();
   loadIndex();
   runSearch();
 });
@@ -1089,6 +1125,7 @@ function loadIndex(retry = false) {
         INDEX = new Map(ROWS.map(r => [r[0], r]));
         flagGlyphs = new Set(data.emoji.flags);
         data.emoji.rows.forEach(row => indexEmoji(row));
+        VOCAB = null;
         renderEmojiSet();
         renderFavs();
         renderRecent();
@@ -1150,6 +1187,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
 // ===================== App mode =====================
 
 if (appPick) {
+  input.placeholder = 'Zeichen, Emoji, Datum, Formel …';
   // Arrow keys move between characters, Escape clears the search or closes the window.
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !e.isComposing) {
@@ -1180,7 +1218,7 @@ if (appPick) {
   // The app hands over text selected in the other app (macOS); it becomes the query.
   window.__TAURI__.event.listen('shown', event => {
     openSnippetEditor(false);
-    window.scrollTo({ top: 0 });
+    toTop();
     const selection = typeof event.payload === 'string' ? event.payload.trim() : '';
     handedOver = selection;
     if (selection && selection.length <= 2000) { input.value = selection; input.dispatchEvent(new Event('input')); }
@@ -1191,6 +1229,21 @@ if (appPick) {
   // Without the macOS Accessibility permission the app can only copy; say so.
   const checkPermission = () => appCall('permission').then(ok => { $('#perm-banner').hidden = ok !== false; });
   window.__TAURI__.event.listen('shown', checkPermission);
+  // Text size from the system: Windows (Accessibility → Text size), Linux (GNOME text scaling);
+  // macOS through the system font size, which follows the system text size setting.
+  const probe = document.createElement('span');
+  probe.style.cssText = 'font: -apple-system-body; position: absolute; visibility: hidden';
+  const applyScale = () => appCall('text_scale').then(scale => {
+    if (!scale && /Mac/.test(navigator.platform)) {
+      document.body.append(probe);
+      const size = parseFloat(getComputedStyle(probe).fontSize);
+      probe.remove();
+      scale = size > 0 ? size / 13 : 1;
+    }
+    document.documentElement.style.setProperty('--zoom', scale > 0.5 && scale < 3 ? scale : 1);
+  });
+  window.__TAURI__.event.listen('shown', applyScale);
+  applyScale();
   checkPermission();
   $('#perm-open').addEventListener('click', () => appCall('open_permission'));
   // Grip in the corner: drag to resize the window; the app keeps the size.
@@ -1199,6 +1252,33 @@ if (appPick) {
   grip.title = 'Größe ändern';
   grip.addEventListener('pointerdown', e => { e.preventDefault(); window.__TAURI__.window.getCurrentWindow().startResizeDragging('SouthEast'); });
   document.body.append(grip);
+  // Footer: what Enter inserts (name, code, shortcut on this system) and the keys.
+  const foot = document.createElement('footer');
+  foot.className = 'app-foot';
+  foot.innerHTML = '<span class="foot-item"></span><span class="foot-keys"><span class="foot-move"><kbd>↑↓</kbd> Wählen</span>' +
+    '<span><kbd>↵</kbd> Einfügen</span><span><kbd>esc</kbd> Schließen</span></span>';
+  const slot = foot.querySelector('.foot-item');
+  const onMac = /Mac/.test(navigator.platform);
+  const describe = () => {
+    const focused = document.activeElement?.closest?.('#results [data-c], #results [data-text], #favtiles [data-c]');
+    const el = focused || (document.body.classList.contains('searching') ? $('#results .active') : null);
+    if (!el?.isConnected) { slot.innerHTML = ''; return; }
+    if (el.dataset.c) {
+      const c = el.dataset.c, key = onMac ? macCode(c) : winCode(c);
+      const code = [cps(c).map(n => 'U+' + hex(n)).join(' '), key].filter(Boolean).join(' · ');
+      slot.innerHTML = `<b>${shown(c)}</b><span class="foot-name">${esc(nameOf(c))}</span><code>${esc(code)}</code>`;
+    } else {
+      slot.innerHTML = `<span class="foot-name">${esc(el.querySelector('span')?.textContent || '')}</span>`;
+    }
+  };
+  const later = () => requestAnimationFrame(describe);
+  document.addEventListener('focusin', later);
+  document.addEventListener('focusout', later);
+  document.addEventListener('keyup', later);
+  new MutationObserver(later).observe($('#results'), { childList: true, subtree: true });
+  new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  document.body.append(foot);
+  describe();
   input.focus();
 }
 

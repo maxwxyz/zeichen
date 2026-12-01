@@ -43,7 +43,32 @@ pub fn restore(_app: &tauri::AppHandle, target: &Target) {
 
 pub fn request_permissions() {}
 
+/// Windows 11 rounds the borderless window itself, with the system's radius and shadow.
+pub fn round_corners(window: &tauri::WebviewWindow) {
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
+    if let Ok(hwnd) = window.hwnd() {
+        let preference = DWMWCP_ROUND;
+        unsafe {
+            DwmSetWindowAttribute(hwnd.0 as HWND, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &preference as *const _ as *const _, std::mem::size_of_val(&preference) as u32);
+        }
+    }
+}
+
 /// Windows keeps "light taskbar" as SystemUsesLightTheme = 1 in the user's settings.
+/// Settings → Accessibility → Text size (100 to 225 percent).
+pub fn text_scale() -> Option<f64> {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+    let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let key = wide("Software\\Microsoft\\Accessibility");
+    let name = wide("TextScaleFactor");
+    let mut value: u32 = 0;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    let status = unsafe {
+        RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_DWORD, std::ptr::null_mut(), &mut value as *mut u32 as *mut _, &mut size)
+    };
+    (status == 0 && (100..=225).contains(&value)).then(|| f64::from(value) / 100.0)
+}
+
 pub fn light_taskbar() -> Option<bool> {
     use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
     let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();

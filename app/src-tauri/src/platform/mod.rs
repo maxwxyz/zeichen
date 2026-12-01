@@ -8,7 +8,7 @@ pub use macos::{capture, open_permission_settings, request_permissions, restore,
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub use windows::{capture, light_taskbar, request_permissions, restore};
+pub use windows::{capture, light_taskbar, request_permissions, restore, round_corners, text_scale};
 
 // Linux: the window opens at the mouse pointer and the character is copied.
 // Wayland does not reveal the text cursor or let apps type into others, and on
@@ -21,6 +21,23 @@ pub fn capture() -> Target {
 pub fn restore(_app: &tauri::AppHandle, _target: &Target) {}
 #[cfg(target_os = "linux")]
 pub fn request_permissions() {}
+
+/// The text size set in the system, as a factor. Linux: GNOME's text scaling factor.
+/// macOS has none to read; the page follows the system font size there.
+#[cfg(target_os = "linux")]
+pub fn text_scale() -> Option<f64> {
+    let out = std::process::Command::new("gsettings").args(["get", "org.gnome.desktop.interface", "text-scaling-factor"]).output().ok()?;
+    let value: f64 = String::from_utf8_lossy(&out.stdout).trim().parse().ok()?;
+    (0.5..=3.0).contains(&value).then_some(value)
+}
+#[cfg(target_os = "macos")]
+pub fn text_scale() -> Option<f64> {
+    None
+}
+
+/// macOS and Linux round the transparent window in CSS (tauri.<os>.conf.json).
+#[cfg(not(windows))]
+pub fn round_corners(_window: &tauri::WebviewWindow) {}
 
 /// Only macOS asks for a permission to read other apps and send keys.
 #[cfg(not(target_os = "macos"))]

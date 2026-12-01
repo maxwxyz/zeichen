@@ -7,7 +7,11 @@ Die App läuft im Hintergrund, auf dem Mac in der Menüleiste, unter Windows und
 | macOS | ⌃ ⌥ Z |
 | Windows, Linux | Strg + Alt + Z |
 
-Der erste Treffer ist vorausgewählt: Enter fügt ihn ein. Das Fenster lässt sich an der Ecke unten rechts größer ziehen; die Größe bleibt gespeichert (`fenster.txt`). Regeln zeigt die App nicht, die bleiben auf der Website; verbesserter Text erscheint weiter als Vorschlag.
+Der erste Treffer ist vorausgewählt: Enter fügt ihn ein. Die Fußzeile nennt Zeichen, Namen, Unicode und Tastenkürzel dieses Systems für den gewählten Treffer und die wichtigsten Tasten; in schmalen Fenstern nur Namen und Tasten. Das Fenster lässt sich an der Ecke unten rechts größer ziehen; die Größe bleibt gespeichert (`fenster.txt`). Regeln zeigt die App nicht, die bleiben auf der Website; verbesserter Text erscheint weiter als Vorschlag.
+
+Runde Ecken: macOS und Linux zeichnen das Fenster durchsichtig und runden es per CSS (`tauri.macos.conf.json`, `tauri.linux.conf.json`; auf macOS mit `macOSPrivateApi`). Windows 11 rundet das rahmenlose Fenster selbst (DWM), Windows 10 bleibt eckig.
+
+Textgröße: Die App übernimmt die Textgröße des Systems. Windows: Bedienungshilfen → Textgröße. Linux: GNOME-Textskalierung. macOS hat keine allgemeine Textgröße, die Apps auslesen können; die App richtet sich dort nach der Größe der Systemschrift (`-apple-system-body`), die normalerweise gleich bleibt. Die Bildschirmskalierung wenden alle Systeme ohnehin an.
 
 Tippen sucht wie auf der Website (Name, Zeichen, `+-`, `U+2013`, `⌥-`, `\alpha`, Emoji). Ohne Eingabe stehen Favoriten und häufig genutzte Zeichen da. Pfeiltasten wählen, Enter oder Klick übernimmt, Esc leert die Suche und schließt beim zweiten Mal.
 

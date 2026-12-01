@@ -558,12 +558,16 @@ function toolSuggestions(query, styles = false) {
   if (!q) return [];
   const out = [];
   // Conversion: "10 cm in m", "5 in", "20 °C in °F". Plain numbers stay with the code search.
-  if (/^[-+−]?[\d.,']*\d\s*[^\d\s.,']/.test(q) && !/[=^*]/.test(q)) {
+  // Hex code points such as 205f or 200b stay with the character search.
+  if (/^[-+−]?[\d.,']*\d\s*[^\d\s.,']/.test(q) && !/[=^*]/.test(q) && !/^[0-9a-f]{4,6}$/i.test(q)) {
     convertUnits(q).rows.slice(0, 4).forEach(([label, text]) => out.push([`Umgerechnet (${label})`, text]));
     if (out.length) return out;
   }
   const words = q.split(/\s+/).length;
-  const formula = /[=^_*]|<=|>=|!=|\bsqrt\(|\\[a-z]+/i.test(q) && /[a-z0-9]/i.test(q);
+  // "_" is an index only before a brace, a digit or a single letter (x_1, v_0, x_a);
+  // emoji shortcodes and snake_case words (:thumbs_up:, heart_eyes) are no formulas.
+  const formula = (/[=^*]|<=|>=|!=|\bsqrt\(|\\[a-z]+/i.test(q) || /_(?:\{|\d|[a-z](?![a-z]))/i.test(q))
+    && /[a-z0-9]/i.test(q) && !/^:[\w+-]+:$/.test(q);
   if (formula) {
     const tex = toLatex(q);
     out.push(['Formel', fromLatex(tex, 'text', true)], ['Formel als LaTeX', tex]);

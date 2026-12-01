@@ -266,6 +266,12 @@ fn hide(app: AppHandle) {
     close(&app);
 }
 
+/// The system's text size as a factor, if the system has one to read.
+#[tauri::command]
+fn text_scale() -> Option<f64> {
+    platform::text_scale()
+}
+
 /// Whether inserting can work (macOS needs the Accessibility permission).
 #[tauri::command]
 fn permission() -> bool {
@@ -291,7 +297,7 @@ fn main() {
         )
         .manage(Target::default())
         .manage(Clipboard(Mutex::new(arboard::Clipboard::new().ok())))
-        .invoke_handler(tauri::generate_handler![pick, hide, permission, open_permission])
+        .invoke_handler(tauri::generate_handler![pick, hide, permission, open_permission, text_scale])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -386,6 +392,8 @@ fn main() {
             }) {
                 let _ = window(app.handle()).set_size(tauri::LogicalSize::new(w.clamp(320.0, 1200.0), h.clamp(300.0, 1200.0)));
             }
+
+            platform::round_corners(&window(app.handle()));
 
             // Clicking elsewhere closes the window, like a menu.
             let handle = app.handle().clone();
