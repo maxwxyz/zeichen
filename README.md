@@ -8,8 +8,6 @@ Das zuletzt als Release bereitgestellte **[zeichen.zip direkt herunterladen](htt
 
 **Entpacke `zeichen.zip` und lade seinen Inhalt direkt in den Serverordner `/zeichen/` hoch.**
 
-Bis zum 1. Dezember 2026 hieß die Seite „Docs“ und lag unter `/docs/`. Die Hauptseite (`personal-website`) leitet `/docs/` dauerhaft auf `/zeichen/` um und liefert unter `/docs/sw.js` einen Service Worker, der die alte Offline-Kopie entfernt. Gespeicherte Favoriten und Einstellungen übernimmt die Seite automatisch. Danach liegt die Startdatei unter `/zeichen/index.html`. Das ZIP enthält zwölf Dateien.
-
 ```text
 .htaccess
 index.html
