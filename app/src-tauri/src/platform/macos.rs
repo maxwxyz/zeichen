@@ -1,7 +1,7 @@
 // macOS: the Accessibility API tells which element has the focus and where its
 // text cursor is. It needs the permission under System Settings → Privacy &
 // Security → Accessibility, which also allows sending ⌘V.
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void, CStr};
 
 use core_foundation::base::{CFType, CFTypeRef, TCFType};
 use core_foundation::boolean::CFBoolean;
@@ -35,6 +35,48 @@ extern "C" {
     fn AXIsProcessTrusted() -> bool;
 }
 
+#[link(name = "AppKit", kind = "framework")]
+extern "C" {}
+extern "C" {
+    fn objc_getClass(name: *const c_char) -> *mut c_void;
+    fn sel_registerName(name: *const c_char) -> *mut c_void;
+    fn objc_msgSend();
+}
+
+/// Sends an Objective-C message without arguments; R is the return type.
+unsafe fn message<R>(receiver: *mut c_void, selector: &CStr) -> R {
+    let send: unsafe extern "C" fn(*mut c_void, *mut c_void) -> R = std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+    send(receiver, sel_registerName(selector.as_ptr()))
+}
+
+/// The process of the app in front (NSWorkspace), 0 if unknown.
+fn frontmost_pid() -> i32 {
+    unsafe {
+        let workspace: *mut c_void = message(objc_getClass(c"NSWorkspace".as_ptr()), c"sharedWorkspace");
+        if workspace.is_null() {
+            return 0;
+        }
+        let app: *mut c_void = message(workspace, c"frontmostApplication");
+        if app.is_null() {
+            return 0;
+        }
+        message::<i32>(app, c"processIdentifier")
+    }
+}
+
+/// Whether the app that had the focus at the shortcut is in front again.
+pub fn target_in_front(target: &Target) -> Option<bool> {
+    (target.window != 0).then(|| frontmost_pid() as isize == target.window)
+}
+
+/// The change count of the general pasteboard: it grows with every copy.
+pub fn clipboard_version() -> Option<u64> {
+    unsafe {
+        let board: *mut c_void = message(objc_getClass(c"NSPasteboard".as_ptr()), c"generalPasteboard");
+        (!board.is_null()).then(|| message::<isize>(board, c"changeCount") as u64)
+    }
+}
+
 /// Reads an attribute; the returned object releases itself.
 fn attribute(element: &CFType, name: &str) -> Option<CFType> {
     let mut value: CFTypeRef = std::ptr::null();
@@ -60,11 +102,14 @@ fn text_cursor(element: &CFType, range: &CFType) -> Option<CGRect> {
 }
 
 pub fn capture() -> Target {
-    // Without the permission nothing can be read; insert anyway (and copy), see `certain`.
-    let unknown = Target { editable: true, certain: false, ..Target::default() };
+    // The app in front when the shortcut was pressed; text goes only there (see main.rs).
+    let pid = frontmost_pid() as isize;
+    // Without the permission no keys can be sent: copy only.
     if !trusted() {
-        return unknown;
+        return Target { window: pid, ..Target::default() };
     }
+    // A focus that cannot be read: insert anyway and copy too, see `certain`.
+    let unknown = Target { editable: true, certain: false, window: pid, ..Target::default() };
     let system = unsafe { CFType::wrap_under_create_rule(AXUIElementCreateSystemWide()) };
     // A hung app would otherwise block every query for several seconds.
     unsafe { AXUIElementSetMessagingTimeout(system.as_CFTypeRef(), 0.25) };
@@ -96,7 +141,7 @@ pub fn capture() -> Target {
     } else {
         String::new()
     };
-    Target { editable, certain: true, anchor, selection, window: 0 }
+    Target { editable, certain: true, anchor, selection, window: pid }
 }
 
 /// Whether macOS allows reading other apps and sending keys (Accessibility).

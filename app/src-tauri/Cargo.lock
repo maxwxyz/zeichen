@@ -4766,6 +4766,7 @@ dependencies = [
  "arboard",
  "core-foundation",
  "enigo",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",

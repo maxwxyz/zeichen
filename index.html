@@ -11,7 +11,7 @@
 try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.getItem('docsTheme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1d1f'/%3E%3Ctext x='16' y='24' font-size='22' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3E%E2%80%9E%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="webfonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="zeichen.css?v=1ff61d1a1c">
+<link rel="stylesheet" href="zeichen.css?v=618ddebb94">
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
@@ -78,19 +78,19 @@ try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.ge
 <main id="main" tabindex="-1">
 <noscript><p class="note">Die Schreibregeln kannst du direkt lesen. Für Suche, Kopieren und Werkzeuge aktiviere JavaScript.</p></noscript>
 <div class="hidden-label" id="search-status" role="status"></div>
+<div class="app-only notice page-notice" id="perm-banner" hidden><b>Einfügen braucht eine Freigabe.</b> Erlaube „Zeichen“ unter Datenschutz &amp; Sicherheit → Bedienungshilfen. Bis dahin wird nur kopiert. <button type="button" class="pill" id="perm-open">Einstellungen öffnen</button></div>
 <section class="block" id="results" aria-labelledby="results-heading">
   <h2 id="results-heading" class="hidden-label">Suchergebnisse</h2>
   <label class="rule-filter"><input type="checkbox" id="rules-only"> Nur Regeln anzeigen</label>
   <div class="out"></div>
-  <p class="note">Suche mit deutschen oder englischen Stichwörtern, Emoji-Kürzeln oder Codes wie <code>+-</code>, <code>U+2013</code> und <code>&amp;ndash;</code>. Mit Eingabe kopierst du den ersten Zeichentreffer oder öffnest die erste gefundene Regel.</p>
+  <p class="note">Suche mit deutschen oder englischen Stichwörtern, Emoji-Kürzeln oder Codes wie <code>+-</code>, <code>U+2013</code> und <code>&amp;ndash;</code>. Mit Eingabe kopierst du den markierten Treffer oder öffnest die markierte Regel; die Pfeiltasten wechseln die Markierung.</p>
 </section>
 
 <section class="block" id="favoriten">
   <h2>Favoriten</h2>
   <p class="lead">Ein Klick kopiert das Zeichen, die Detailleiste zeigt seine Codes. Rechtsklick oder ⌘D bzw. Strg+D setzt oder entfernt einen Favoriten, ebenso ☆ in der Detailleiste.</p>
+  <div class="app-only app-tools"><button type="button" class="pill" id="fav-edit">Favoriten bearbeiten</button><button type="button" class="pill" id="fav-undo" hidden>Rückgängig</button><button type="button" class="pill" id="snip-edit">Textbausteine</button><span class="note" id="fav-hint">Rechtsklick oder ⌘D bzw. Strg+D auf ein Zeichen setzt einen Favoriten.</span></div>
   <div class="tiles" id="favtiles"></div>
-  <div class="app-only notice" id="perm-banner" hidden><b>Einfügen braucht eine Freigabe.</b> Erlaube „Zeichen“ unter Datenschutz &amp; Sicherheit → Bedienungshilfen. Bis dahin wird nur kopiert. <button type="button" class="pill" id="perm-open">Einstellungen öffnen</button></div>
-  <div class="app-only app-tools"><button type="button" class="pill" id="fav-edit">Favoriten bearbeiten</button><button type="button" class="pill" id="snip-edit">Textbausteine</button><span class="note" id="fav-hint">Rechtsklick oder ⌘D bzw. Strg+D auf ein Zeichen setzt einen Favoriten.</span></div>
   <div class="app-only" id="frequent-block"><h3>Häufig</h3><div class="chips" id="frequent"></div></div>
   <div class="app-only" id="snippet-editor" hidden>
     <h3>Textbausteine</h3>
@@ -621,8 +621,9 @@ Weber, C. (2021). <i>Titel des Buches</i>
 
 <section class="block tool" id="tastatur">
   <h2>Mac-Tastatur (deutsch)</h2>
-  <p class="lead">Je Taste: links ohne und mit ⇧, rechts in Blau mit ⌥ und ⌥ ⇧. Unterstrichen sind Tottasten: erst die Taste, dann die Leertaste oder einen Buchstaben (⌥ N, dann n ergibt ñ). Klick kopiert.</p>
-  <div class="keyboard" id="keyboard"></div>
+  <p class="lead">Je Taste: links ohne und mit ⇧, rechts in Blau mit ⌥ und ⌥ ⇧. Unterstrichen sind Tottasten: erst die Taste, dann die Leertaste oder einen Buchstaben (⌥ N, dann n ergibt ñ). Klick kopiert. Auf Touch-Geräten zeigt jede Taste eine Belegung; welche, wählst du darüber.</p>
+  <div class="klayers" role="group" aria-label="Belegung"><button type="button" class="pill" data-layer="4" aria-pressed="true">⌥</button><button type="button" class="pill" data-layer="2" aria-pressed="false">⌥ ⇧</button><button type="button" class="pill" data-layer="3" aria-pressed="false">ohne</button><button type="button" class="pill" data-layer="1" aria-pressed="false">⇧</button></div>
+  <div class="keyboard" id="keyboard" data-layer="4"></div>
 </section>
 
 <section class="block tool" id="ersetzungen">
@@ -641,7 +642,7 @@ Weber, C. (2021). <i>Titel des Buches</i>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="keys.js?v=4030c6cfdf"></script>
-<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=fcf7cfc8ca"></script>
-<script src="tools.js?v=a64c59f969"></script>
+<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=16a8ee56df"></script>
+<script src="tools.js?v=44d0a018bb"></script>
 </body>
 </html>

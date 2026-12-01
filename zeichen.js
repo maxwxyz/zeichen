@@ -212,7 +212,7 @@ const INVISIBLE = {
 };
 
 // Characters that are easily mixed up; a search for one shows the others.
-const CONFUSABLE = ['-‐‑‒–—―−⁃﹣－', '\'’‘‚‛′ʼ`´', '"“”„‟″〃«»', ' \u00A0\u202F\u2009\u200A\u2002\u2003\u2007\u200B\u2060',
+const CONFUSABLE = ['±∓+−', '-‐‑‒–—―−⁃﹣－', '\'’‘‚‛′ʼ`´', '"“”„‟″〃«»', ' \u00A0\u202F\u2009\u200A\u2002\u2003\u2007\u200B\u2060',
   '.·⋅•∙‧・', 'x×✕✗╳⨯', '*∗⁎✱✳', '°º˚⁰∘', 'µμ', 'ΩΩ', 'Ø⌀∅ø', '|‖¦∣ǀ', '/⁄∕⧸', '~≈∼〜≃', '<‹⟨〈', '>›⟩〉', '…⋯', '!¡ǃ', '?¿'];
 
 // ===================== Helpers =====================
@@ -328,9 +328,14 @@ function savedCounts() {
 let favs = savedChars('zeichenFavs', DEFAULT_FAVS);
 const isFav = c => favs.includes(c);
 
+// The system decides which shortcut a tile shows: ⌥ keys on a Mac, Alt codes on
+// Windows, the Unicode code elsewhere (Linux: Ctrl+Shift+U and the code).
+const SYSTEM = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'mac'
+  : /Win/.test(navigator.platform || navigator.userAgent) ? 'windows' : 'other';
+const systemKey = c => SYSTEM === 'mac' ? macCode(c) : SYSTEM === 'windows' ? winCode(c) : '';
 function tileHTML(c, name = nameOf(c)) {
   const hint = HINT.get(c);
-  const key = hint || macCode(c) || winCode(c) || 'U+' + cps(c).map(hex).join(' ');
+  const key = hint || systemKey(c) || 'U+' + cps(c).map(hex).join(' ');
   return `<button type="button" class="tile${hint ? ' bad' : ''}${isFav(c) ? ' fav' : ''}" data-c="${esc(c)}">` +
     `<span class="g">${shown(c)}</span><span class="n">${esc(name)}</span><span class="k">${esc(key)}</span></button>`;
 }
@@ -446,6 +451,16 @@ function openFromHash() {
   }
 }
 addEventListener('hashchange', openFromHash);
+addEventListener('popstate', e => {
+  const state = e.state;
+  if (state?.search) {
+    input.value = state.search;
+    rulesOnly.checked = !!state.rulesOnly;
+    loadIndex();
+    runSearch();
+    requestAnimationFrame(() => scrollTo({ top: state.y || 0 }));
+  } else if (state?.rule) goTo(state.rule, false);
+});
 
 const toast = $('#toast');
 let toastTimer;
@@ -489,7 +504,8 @@ function recordCopy(c) {
 }
 async function copyChar(el) {
   const c = el.dataset.c;
-  if (appPick) { recordCopy(c); appPick(c); return; }
+  // The history counts only what was inserted or copied.
+  if (appPick) { appPick(c).then(status => { if (status !== 'failed') recordCopy(c); }); return; }
   const ok = await writeClipboard(c);
   if (!ok) { say('Kopieren nicht möglich'); showDetail(c, el); return; }
   el.classList.add('copied');
@@ -498,16 +514,45 @@ async function copyChar(el) {
   recordCopy(c);
   showDetail(c, el);
 }
+let removedFav = null;  // { c, at } for undo in the favourites editor
 function toggleFav(c, quiet = false) {
-  const was = isFav(c);
+  const was = isFav(c), at = favs.indexOf(c);
+  const inList = document.activeElement?.closest?.('#favtiles [data-c]');
   saveFavs(was ? favs.filter(x => x !== c) : [...favs, c]);
-  if (quiet) say(`${INVISIBLE[c] ? nameOf(c) : c} ${was ? 'aus den Favoriten entfernt' : 'als Favorit gespeichert'}`);
-  else showDetail(c);
+  removedFav = was ? { c, at } : null;
+  const undo = $('#fav-undo');
+  if (undo) undo.hidden = !removedFav || !document.documentElement.classList.contains('fav-editing');
+  // The list was rebuilt: keep the focus on the neighbour, or on the next sensible control.
+  if (inList) {
+    const tiles = $$('#favtiles [data-c]');
+    (tiles[Math.min(at, tiles.length - 1)] || (undo && !undo.hidden ? undo : null) || input).focus({ preventScroll: true });
+  }
+  if (quiet) {
+    say(`${INVISIBLE[c] ? nameOf(c) : c} ${was ? 'aus den Favoriten entfernt' : 'als Favorit gespeichert'}`);
+    if (current === c) showDetail(c);
+  } else showDetail(c);
 }
-function goTo(id) {
-  clearSearch();
+function setFavEditing(on) {
+  document.documentElement.classList.toggle('fav-editing', on);
+  const button = $('#fav-edit');
+  if (button) button.textContent = on ? 'Fertig' : 'Favoriten bearbeiten';
+  const hint = $('#fav-hint');
+  if (hint) hint.textContent = on ? 'Klick entfernt einen Favoriten. Ziehen oder ⌥/Alt + Pfeiltaste ändert die Reihenfolge.'
+    : 'Rechtsklick oder ⌘D bzw. Strg+D auf ein Zeichen setzt einen Favoriten.';
+  removedFav = null;
+  if ($('#fav-undo')) $('#fav-undo').hidden = true;
+  dragged = null;
+  renderFavs();
+}
+function goTo(id, push = true) {
   const el = document.getElementById(id);
   if (!el) return;
+  // The search stays in the history: Back returns to the hits, the address names the rule.
+  if (push) {
+    if (trim(input.value)) history.replaceState({ search: input.value, rulesOnly: rulesOnly.checked, y: scrollY }, '');
+    history.pushState({ rule: id }, '', '#' + id);
+  }
+  clearSearch();
   hideDetail();
   el.tabIndex = -1;
   el.focus({ preventScroll: true });
@@ -569,21 +614,22 @@ document.addEventListener('click', async e => {
   }
   if (t.closest('.retry')) { loadIndex(true); runSearch(); return; }
   if (t.closest('.more')) {
-    const emoji = t.closest('.more').dataset.group === 'emoji';
-    const old = emoji ? emojiLimit : limit;
-    if (emoji) emojiLimit += EMOJI_PAGE; else limit += 300;
+    const group = t.closest('.more').dataset.group || 'unicode';
+    const old = group === 'emoji' ? emojiLimit : group === 'near' ? nearLimit : limit;
+    if (group === 'emoji') emojiLimit += EMOJI_PAGE; else if (group === 'near') nearLimit += 200; else limit += 300;
     runSearch();
-    $(`#results [data-group-results="${emoji ? 'emoji' : 'unicode'}"]`)?.children[old]?.focus();
+    $(`#results [data-group-results="${group}"]`)?.children[old]?.focus();
     return;
   }
   const finding = t.closest('[data-show]');
   if (finding) { showDetail(finding.dataset.show); return; }
-  if (t.closest('#fav-edit')) {
-    const on = document.documentElement.classList.toggle('fav-editing');
-    t.closest('#fav-edit').textContent = on ? 'Fertig' : 'Favoriten bearbeiten';
-    $('#fav-hint').textContent = on ? 'Klick entfernt einen Favoriten, Ziehen ändert die Reihenfolge.'
-      : 'Rechtsklick oder ⌘D bzw. Strg+D auf ein Zeichen setzt einen Favoriten.';
-    renderFavs();
+  if (t.closest('#fav-edit')) { setFavEditing(!document.documentElement.classList.contains('fav-editing')); return; }
+  if (t.closest('#fav-undo') && removedFav) {
+    const { c, at } = removedFav;
+    if (!isFav(c)) saveFavs([...favs.slice(0, at), c, ...favs.slice(at)]);
+    removedFav = null;
+    t.closest('#fav-undo').hidden = true;
+    $$('#favtiles [data-c]')[at]?.focus({ preventScroll: true });
     return;
   }
   if (t.closest('#snip-edit')) { openSnippetEditor(true); return; }
@@ -600,7 +646,9 @@ document.addEventListener('click', async e => {
   if (editingFav) { toggleFav(editingFav.dataset.c, true); return; }
   const snip = t.closest('[data-text]');
   if (snip) {
-    const text = snip.dataset.text;
+    const live = snip.dataset.live && textSnippets(liveTokens).find(([label]) => label === snip.dataset.live);
+    const text = live ? live[1] : snip.dataset.text;
+    if (live) snip.querySelector('b').textContent = text;
     if (appPick) { appPick(text); return; }
     say(await writeClipboard(text) ? `${text} kopiert` : 'Kopieren nicht möglich');
     return;
@@ -820,10 +868,14 @@ function correct(tokens) {
 function similar(c) {
   const out = new Set(emojiIndex.get(c)?.family);
   for (const g of CONFUSABLE) if (g.includes(c)) [...g].forEach(x => out.add(x));
+  // Names that end alike, but not on a generic word alone: „plus-minus sign“ and
+  // „copyright sign“ share only „sign“.
   const words = enName(c).split(' ').filter(Boolean);
+  const GENERIC = new Set(['sign', 'symbol', 'mark', 'letter', 'character', 'with', 'and', 'small', 'capital', 'form', 'digit']);
   if (ROWS && words.length) {
-    let hits = ROWS.filter(r => atWord(r[1], words.slice(-2).join(' ')));
-    if (hits.length < 6) hits = ROWS.filter(r => atWord(r[1], words[words.length - 1]));
+    let hits = words.length > 1 ? ROWS.filter(r => atWord(r[1], words.slice(-2).join(' '))) : [];
+    if (hits.length < 6 && !GENERIC.has(words[words.length - 1])) hits = ROWS.filter(r => atWord(r[1], words[words.length - 1]));
+    if (words.length > 1 && GENERIC.has(words[words.length - 1]) && hits.length > 40) hits = [];
     hits.slice(0, 200).forEach(r => out.add(String.fromCodePoint(r[0])));
   }
   out.delete(c);
@@ -864,7 +916,7 @@ function findRules(q, single, code) {
 }
 function find(raw) {
   const q = trim(raw), f = fold(q);
-  const split = s => s.replace(/non[- ‑]breaking/gi, 'nonbreaking').replace(/(?<=\p{L})[-‑](?=\p{L})/gu, ' ').split(/\s+/).filter(Boolean);
+  const split = s => s.replace(/non[- ‑]breaking/gi, 'nonbreaking').replace(/(\p{L})[-‑](?=\p{L})/gu, '$1 ').split(/\s+/).filter(Boolean);
   // Filler words ("Pfeil nach rechts", "Zeichen für Euro") would match no name; drop them
   // as long as something else is left. The typed tokens keep case and spelling.
   let tokens = split(f), raws = split(q);
@@ -987,11 +1039,14 @@ function textSnippets(tokens) {
     out.push(['Uhrzeit', format({ timeStyle: 'short' })], ['Mit Sekunden', format({ timeStyle: 'medium' })]);
   }
   out.push(['Datum und Uhrzeit', format({ dateStyle: 'medium', timeStyle: 'short' })]);
-  if (time) out.push(['ISO 8601', `${iso}T${pad(now.getHours())}:${pad(now.getMinutes())}`]);
+  if (time) out.push(['ISO 8601 mit Uhrzeit', `${iso}T${pad(now.getHours())}:${pad(now.getMinutes())}`]);
   return out;
 }
 
 let handedOver = '';  // text the app took from the other app's selection
+let liveTokens = [];   // query words of the shown date and time suggestions
+const NEAR_PAGE = 24;
+let nearLimit = NEAR_PAGE;
 function runSearch() {
   const raw = input.value;
   const status = $('#search-status');
@@ -1010,26 +1065,39 @@ function runSearch() {
     }
   }
   let html = hint ? `<p class="note">Ergebnisse für „${esc(hint)}“</p>` : '';
-  const snippets = [...ownSnippets(r.tokens), ...textSnippets(r.tokens),
-    ...(typeof toolSuggestions === 'function' && !rulesOnly.checked
+  // „Nur Regeln anzeigen“ applies to every kind of result, suggestions included.
+  liveTokens = r.tokens;
+  const dated = rulesOnly.checked ? [] : textSnippets(r.tokens);
+  const snippets = rulesOnly.checked ? [] : [...ownSnippets(r.tokens), ...dated,
+    ...(typeof toolSuggestions === 'function'
       ? toolSuggestions(raw, trim(raw) === handedOver || (r.tokens.length > 1 && !r.page.length && !r.emoji.length)) : [])];
-  if (snippets.length) {
-    html += `<div class="rhead"><h3>Vorschläge</h3></div><div class="snips">` +
-      snippets.map(([label, text]) => `<button type="button" class="snip" data-text="${esc(text)}"><b>${esc(text)}</b><span>${esc(label)}</span></button>`).join('') + '</div>';
-  }
+  const snippetHTML = snippets.length ? `<div class="rhead"><h3>Vorschläge</h3></div><div class="snips">` +
+    snippets.map(([label, text]) => `<button type="button" class="snip" data-text="${esc(text)}"${dated.some(d => d[0] === label && d[1] === text) ? ` data-live="${esc(label)}"` : ''}>` +
+      `<b>${esc(text)}</b><span>${esc(label)}</span></button>`).join('') + '</div>' : '';
+  // A character written as a code (\u2013, 0x2013, U+2013, &#8211;, Alt+0150) is the answer:
+  // it comes before any formula or number conversion of the same text.
+  const explicit = r.page.length && /^(?:\\u|\\x|\\[\da-f]|u\+|0x|&#|alt\s*\+?\s*0\d{3}$|0\d{3}$)/i.test(trim(raw));
+  const pageHTML = r.page.length ? `<div class="rhead"><h3>Zeichen</h3><span>${r.page.length}</span></div><div class="tiles">${r.page.map(c => tileHTML(c)).join('')}</div>` : '';
+  if (explicit) html += pageHTML + snippetHTML;
+  else html += snippetHTML;
   // A formula or a conversion is the answer; single letters like U, R, I would only
   // pull in unrelated rules and Unicode names.
-  if (snippets.some(([label]) => /^(Formel|Umgerechnet)/.test(label))) { r.rules = []; r.uni = []; r.near = []; r.emoji = []; }
-  const pageHTML = r.page.length ? `<div class="rhead"><h3>Zeichen</h3><span>${r.page.length}</span></div><div class="tiles">${r.page.map(c => tileHTML(c)).join('')}</div>` : '';
-  if (!r.emojiFirst) html += pageHTML;
+  if (!explicit && snippets.some(([label]) => /^(Formel|Umgerechnet)/.test(label))) { r.rules = []; r.uni = []; r.near = []; r.emoji = []; }
+  if (!r.emojiFirst && !explicit) html += pageHTML;
   if (r.emoji.length) {
     const visible = r.emoji.slice(0, emojiLimit);
     html += `<div class="rhead"><h3>Emoji</h3><span>${visible.length < r.emoji.length ? visible.length + ' von ' : ''}${r.emoji.length}</span>${toneControl()}</div>` +
       `<div class="tiles" data-group-results="emoji">${visible.map(c => tileHTML(c)).join('')}</div>` +
       (visible.length < r.emoji.length ? '<button type="button" class="pill more" data-group="emoji">Mehr Emoji anzeigen</button>' : '');
   }
-  if (r.emojiFirst) html += pageHTML;
-  if (r.near.length) html += `<div class="rhead"><h3>Ähnliche Zeichen</h3><span>${r.near.length}</span></div><div class="chips">${r.near.map(chipHTML).join('')}</div>`;
+  if (r.emojiFirst && !explicit) html += pageHTML;
+  // Related characters: a first handful, the rest on request.
+  if (r.near.length) {
+    const shownNear = r.near.slice(0, nearLimit);
+    html += `<div class="rhead"><h3>Ähnliche Zeichen</h3><span>${shownNear.length < r.near.length ? shownNear.length + ' von ' : ''}${r.near.length}</span></div>` +
+      `<div class="chips" data-group-results="near">${shownNear.map(chipHTML).join('')}</div>` +
+      (shownNear.length < r.near.length ? '<button type="button" class="pill more" data-group="near">Mehr ähnliche Zeichen</button>' : '');
+  }
   if (r.rules.length) {
     html += `<div class="rhead"><h3>Regeln</h3><span>${r.rules.length}</span></div><div class="hits">` +
       r.rules.map(u => `<a class="hit" href="#${u.el.id}" data-go="${u.el.id}"><b>${esc(u.title)}</b>` +
@@ -1048,18 +1116,28 @@ function runSearch() {
       : '<p class="note">Suchdaten werden geladen …</p>';
   }
   $('#results .out').innerHTML = html;
-  if (appPick) $('#results [data-text], #results [data-c]')?.classList.add('active');
-  const count = r.page.length + r.emoji.length + r.near.length + r.rules.length + r.uni.length;
+  selectResult($(appPick ? '#results [data-text], #results [data-c]' : '#results [data-text], #results [data-c], #results [data-go]'));
+  const count = snippets.length + r.page.length + r.emoji.length + r.near.length + r.rules.length + r.uni.length;
   status.textContent = ready ? `${count} Treffer` : indexFailed ? 'Suchdaten teilweise verfügbar' : 'Suchdaten werden geladen';
   markFavs();
 }
-function clearSearch() { input.value = ''; limit = 300; emojiLimit = EMOJI_PAGE; runSearch(); }
+function clearSearch() { input.value = ''; limit = 300; emojiLimit = EMOJI_PAGE; nearLimit = NEAR_PAGE; runSearch(); }
+// One selected result: highlighted, named in the app footer and taken by Enter.
+function selectResult(el) {
+  $$('#results .active').forEach(x => x !== el && x.classList.remove('active'));
+  el?.classList.add('active');
+}
+document.addEventListener('focusin', e => {
+  const item = e.target.closest?.('#results [data-text], #results [data-c], #results [data-go]');
+  if (item) selectResult(item);
+});
 
 input.addEventListener('input', () => {
   hideDetail();
   if (narrow.matches && trim(input.value)) contents.open = false;
   limit = 300;
   emojiLimit = EMOJI_PAGE;
+  nearLimit = NEAR_PAGE;
   toTop();
   loadIndex();
   runSearch();
@@ -1071,8 +1149,8 @@ input.addEventListener('keydown', e => {
     if (first) { e.preventDefault(); first.focus(); }
   }
   if (e.key === 'Enter' && trim(input.value) && !e.isComposing) {
-    const first = $(appPick ? '#results [data-text], #results [data-c]' : '#results [data-text], #results [data-c], #results [data-go]');
-    if (first) first.click();
+    const chosen = $('#results .active') || $(appPick ? '#results [data-text], #results [data-c]' : '#results [data-text], #results [data-c], #results [data-go]');
+    if (chosen) chosen.click();
   }
 });
 document.addEventListener('keydown', e => {
@@ -1204,30 +1282,41 @@ if (appPick) {
     if (!items.length) return;
     e.preventDefault();
     const at = items.indexOf(document.activeElement);
-    if (at < 0) { items[0].focus(); return; }
+    if (at < 0) { items[0].focus(); if (items[0].closest('#results')) selectResult(items[0]); return; }
     // Up and down jump one row of the focused group (suggestions, tiles, chips).
     const group = items[at].parentElement;
     const inGroup = items.filter(el => el.parentElement === group);
     const perRow = Math.max(1, inGroup.filter(el => el.offsetTop === inGroup[0].offsetTop).length);
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: perRow, ArrowUp: -perRow }[e.key];
     const next = at + step;
-    if (next < 0) input.focus();
-    else items[Math.min(next, items.length - 1)].focus();
+    if (next < 0) { input.focus(); return; }
+    const item = items[Math.min(next, items.length - 1)];
+    item.focus();
+    if (item.closest('#results')) selectResult(item);
   }, true);
   // Each time the window opens: start in the search field with the last query selected.
   // The app hands over text selected in the other app (macOS); it becomes the query.
+  // What Enter does in the other app: "insert", "copy" (no text field, or no permission).
+  let takeMode = 'insert';
   window.__TAURI__.event.listen('shown', event => {
+    // A fresh start: no editor stays open across closing (a click would remove a favourite).
     openSnippetEditor(false);
+    setFavEditing(false);
     toTop();
-    const selection = typeof event.payload === 'string' ? event.payload.trim() : '';
+    const payload = event.payload && typeof event.payload === 'object' ? event.payload : { selection: event.payload };
+    takeMode = payload.mode === 'copy' ? 'copy' : 'insert';
+    const selection = typeof payload.selection === 'string' ? payload.selection.trim() : '';
     handedOver = selection;
     if (selection && selection.length <= 2000) { input.value = selection; input.dispatchEvent(new Event('input')); }
+    // Date and time suggestions are recomputed for the current moment.
+    else if (trim(input.value)) runSearch();
     input.focus();
     input.select();
+    describe();
   });
   window.__TAURI__.event.listen('edit-snippets', () => openSnippetEditor(true));
   // Without the macOS Accessibility permission the app can only copy; say so.
-  const checkPermission = () => appCall('permission').then(ok => { $('#perm-banner').hidden = ok !== false; });
+  const checkPermission = () => appCall('permission').then(ok => { $('#perm-banner').hidden = ok !== false; describe(); });
   window.__TAURI__.event.listen('shown', checkPermission);
   // Text size from the system: Windows (Accessibility → Text size), Linux (GNOME text scaling);
   // macOS through the system font size, which follows the system text size setting.
@@ -1240,7 +1329,9 @@ if (appPick) {
       probe.remove();
       scale = size > 0 ? size / 13 : 1;
     }
-    document.documentElement.style.setProperty('--zoom', scale > 0.5 && scale < 3 ? scale : 1);
+    const zoom = scale > 0.5 && scale < 3 ? scale : 1;
+    document.documentElement.style.setProperty('--zoom', zoom);
+    document.documentElement.style.setProperty('--zoom-foot', Math.min(zoom, 1.5));
   });
   window.__TAURI__.event.listen('shown', applyScale);
   applyScale();
@@ -1255,26 +1346,35 @@ if (appPick) {
   // Footer: what Enter inserts (name, code, shortcut on this system) and the keys.
   const foot = document.createElement('footer');
   foot.className = 'app-foot';
-  foot.innerHTML = '<span class="foot-item"></span><span class="foot-keys"><span class="foot-move"><kbd>↑↓</kbd> Wählen</span>' +
-    '<span><kbd>↵</kbd> Einfügen</span><span><kbd>esc</kbd> Schließen</span></span>';
-  const slot = foot.querySelector('.foot-item');
-  const onMac = /Mac/.test(navigator.platform);
-  const describe = () => {
-    const focused = document.activeElement?.closest?.('#results [data-c], #results [data-text], #favtiles [data-c]');
-    const el = focused || (document.body.classList.contains('searching') ? $('#results .active') : null);
-    if (!el?.isConnected) { slot.innerHTML = ''; return; }
-    if (el.dataset.c) {
-      const c = el.dataset.c, key = onMac ? macCode(c) : winCode(c);
+  foot.innerHTML = '<span class="foot-item"></span><span class="foot-keys"></span>';
+  const slot = foot.querySelector('.foot-item'), keys = foot.querySelector('.foot-keys');
+  // Only the keys that do something right now, named after what they do.
+  function describe() {
+    const editor = !$('#snippet-editor').hidden;
+    const focused = document.activeElement?.closest?.('#results [data-c], #results [data-text], #favtiles [data-c], #frequent [data-c]');
+    const el = editor ? null : focused || (document.body.classList.contains('searching') ? $('#results .active') : null);
+    const copyOnly = takeMode === 'copy' || !$('#perm-banner').hidden;
+    if (!el?.isConnected) slot.innerHTML = copyOnly ? '<span class="foot-name">Enter kopiert nur</span>' : '';
+    else if (el.dataset.c) {
+      const c = el.dataset.c, key = systemKey(c);
       const code = [cps(c).map(n => 'U+' + hex(n)).join(' '), key].filter(Boolean).join(' · ');
       slot.innerHTML = `<b>${shown(c)}</b><span class="foot-name">${esc(nameOf(c))}</span><code>${esc(code)}</code>`;
     } else {
       slot.innerHTML = `<span class="foot-name">${esc(el.querySelector('span')?.textContent || '')}</span>`;
     }
-  };
+    const fav = document.documentElement.classList.contains('fav-editing') && focused?.closest('#favtiles');
+    const list = [];
+    if (!editor && !el && document.activeElement === input) list.push(['↓', 'Wählen']);
+    if (el && !fav) list.push(['↵', copyOnly ? 'Kopieren' : 'Einfügen']);
+    if (fav) list.push(['↵', 'Entfernen']);
+    list.push(['esc', editor ? 'Fertig' : trim(input.value) ? 'Leeren' : 'Schließen']);
+    keys.innerHTML = list.map(([k, label], i) => `<span${i === 0 && list.length > 2 ? ' class="foot-move"' : ''}><kbd>${k}</kbd> ${label}</span>`).join('');
+  }
   const later = () => requestAnimationFrame(describe);
   document.addEventListener('focusin', later);
   document.addEventListener('focusout', later);
   document.addEventListener('keyup', later);
+  input.addEventListener('input', later);
   new MutationObserver(later).observe($('#results'), { childList: true, subtree: true });
   new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   document.body.append(foot);
@@ -1298,8 +1398,24 @@ document.addEventListener('keydown', e => {
     toggleFav(ch.dataset.c, true);
   }
 });
+// Option/Alt + arrow moves a favourite while editing, like dragging.
+document.addEventListener('keydown', e => {
+  const tile = document.activeElement?.closest?.('#favtiles [data-c]');
+  if (!tile || !e.altKey || !document.documentElement.classList.contains('fav-editing')) return;
+  const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const c = tile.dataset.c, at = favs.indexOf(c), to = Math.max(0, Math.min(favs.length - 1, at + step));
+  if (to === at) return;
+  const list = favs.filter(x => x !== c);
+  list.splice(to, 0, c);
+  saveFavs(list);
+  $$('#favtiles [data-c]')[to]?.focus();
+  say(`${INVISIBLE[c] ? nameOf(c) : c} an Position ${to + 1}`);
+}, true);
 // Drag to reorder while editing favourites.
-let dragged = null;
+var dragged = null;
 $('#favtiles').addEventListener('dragstart', e => { dragged = e.target.closest('[data-c]')?.dataset.c ?? null; });
 $('#favtiles').addEventListener('dragover', e => { if (dragged) e.preventDefault(); });
 $('#favtiles').addEventListener('dragend', () => { dragged = null; });

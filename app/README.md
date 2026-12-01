@@ -15,7 +15,9 @@ Textgröße: Die App übernimmt die Textgröße des Systems. Windows: Bedienungs
 
 Tippen sucht wie auf der Website (Name, Zeichen, `+-`, `U+2013`, `⌥-`, `\alpha`, Emoji). Ohne Eingabe stehen Favoriten und häufig genutzte Zeichen da. Pfeiltasten wählen, Enter oder Klick übernimmt, Esc leert die Suche und schließt beim zweiten Mal.
 
-- **War ein Textfeld aktiv,** öffnet sich das Fenster an der Einfügemarke und die Auswahl wird dort eingefügt: kurze Texte direkt getippt, ohne die Zwischenablage; längere über die Zwischenablage, die danach wieder ihren vorherigen Text hat. Enthält sie ein Bild oder Dateien, wird getippt und die Zwischenablage nicht angefasst.
+- **War ein Textfeld aktiv,** öffnet sich das Fenster an der Einfügemarke und die Auswahl wird dort eingefügt. Einzeilige Texte werden direkt getippt, die Zwischenablage bleibt unberührt. Mehrzeilige Texte gehen über die Zwischenablage; danach kommt ihr vorheriger Inhalt zurück (Text, Bild oder Dateien), aber nur, wenn in der Zwischenablage noch der eingefügte Text liegt. Was in der Wartezeit neu kopiert wurde, bleibt. Lässt sich der vorherige Inhalt nicht verlustfrei sichern (formatierter Text, Bild mit Text), wird getippt.
+- **Getippt wird nur in das Programm, das beim Drücken der Tastenkombination vorn war.** Kommt in der Zwischenzeit ein anderes Fenster nach vorn, legt die App den Text nur in die Zwischenablage. In den Verlauf („Häufig“) kommt nur, was eingefügt oder kopiert wurde.
+- **Die Fußzeile nennt die wirksame Aktion:** „Einfügen“ oder „Kopieren“ (kein Textfeld erkannt oder keine Freigabe), dazu die gerade wirksamen Tasten.
 - **Sonst** öffnet es sich am Mauszeiger, und die Auswahl liegt in der Zwischenablage.
 - **War Text markiert** (macOS), steht er gleich in der Suche. Die Vorschläge oben ersetzen ihn: Formel, verbesserter Text, Schriftstile. Unter Windows und Linux nicht, weil die App dort einen Kopierbefehl senden müsste, während Strg+Alt noch gedrückt sind.
 
@@ -45,6 +47,8 @@ Feste Kombinationen statt frei aufgenommener: Der Mac registriert eine Taste nac
 | Direkt einfügen | ja | ja, wo die Einfügemarke erkannt wird | nein, nur kopieren |
 
 macOS fragt beim ersten Start nach der Freigabe unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**. Fehlt sie, zeigt das Fenster einen Hinweis mit Knopf zu den Einstellungen, und die App kopiert nur. Weil die App nicht dauerhaft signiert ist, sieht macOS jeden neuen Build als neue App: den alten Eintrag entfernen und neu erlauben.
+
+Mindestens macOS 12.3: Die Seite braucht WebKit ab Safari 15.4 (`Object.hasOwn`, `:has()`). Ältere WebKit-Fassungen ohne `light-dark()` bekommen dieselbe Farbpalette über Medienabfragen.
 
 Electron-Apps (Slack, VS Code, Claude) bittet die App, ihre Textfelder zu melden. Meldet eine App kein Feld (etwa Firefox, bevor dessen Bedienungshilfen laufen), fügt sie trotzdem ein und legt den Text zusätzlich in die Zwischenablage. Unter Linux mit Wayland verlangt die Tastenkombination je nach Desktop eine Bestätigung des Systems.
 

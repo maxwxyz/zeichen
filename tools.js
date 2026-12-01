@@ -9,7 +9,7 @@ const row = (label, value, note = '') => `<div class="out-row"><span class="out-
 
 // ===================== Text verbessern =====================
 
-const UNIT_AFTER_NUMBER = /(?<!\d)(\d+(?:[.,]\d+)*) ?(%|‰|°C|°F|€|EUR|USD|km\/h|km|cm|mm|µm|m²|m³|m|kg|mg|g|t|ms|min|s|h|kHz|MHz|GHz|Hz|kV|mV|V|mA|A|kWh|Wh|kW|MW|W|kJ|J|kN|N|kPa|Pa|bar|ml|l|dB|px|pt|kB|KB|MB|GB|TB|Uhr)(?![\p{L}\d])/gu;
+const UNIT_AFTER_NUMBER = /(^|\D)(\d+(?:[.,]\d+)*) ?(%|‰|°C|°F|€|EUR|USD|km\/h|km|cm|mm|µm|m²|m³|m|kg|mg|g|t|ms|min|s|h|kHz|MHz|GHz|Hz|kV|mV|V|mA|A|kWh|Wh|kW|MW|W|kJ|J|kN|N|kPa|Pa|bar|ml|l|dB|px|pt|kB|KB|MB|GB|TB|Uhr)(?![\p{L}\d])/gu;
 const MONTHS = 'Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Jan|Feb|Mär|Apr|Jun|Jul|Aug|Sep|Sept|Okt|Nov|Dez';
 
 // Only known compact forms can acquire missing dots. Uppercase ZB is also a data unit.
@@ -18,9 +18,9 @@ const abbrKey = s => s.toLowerCase().replace(/[. \t\u00A0\u202F]/g, '');
 const abbrByKey = new Map(ABBREVIATIONS.map(s => [abbrKey(s), s]));
 const dottedForms = ABBREVIATIONS.map(form => [...abbrKey(form)]
   .map(c => '[' + c + c.toUpperCase() + ']').join('\\.[ \\t\\u00A0\\u202F]*') + '\\.?');
-const abbreviations = new RegExp('(?<![\\p{L}\\p{N}_./@])(?:' +
+const abbreviations = new RegExp('(^|[^\\p{L}\\p{N}_./@])((?:' +
   [...dottedForms, '(?:zB|zb|Zb|idR)\\.?', '[a-zäöü]\\.[ \\t]?[a-zA-ZÄÖÜäöü]\\.'].join('|') +
-  ')(?![\\p{L}\\p{N}_/@]|\\.[\\p{L}\\p{N}])', 'gu');
+  '))(?![\\p{L}\\p{N}_/@]|\\.[\\p{L}\\p{N}])', 'gu');
 
 function formatAbbreviation(original) {
   const canonical = abbrByKey.get(abbrKey(original));
@@ -41,10 +41,14 @@ function improve(text, english) {
     }
     return after;
   }
-  const rep = (re, to, reason) => {
+  // lead: the first group is the character before the match (instead of a lookbehind);
+  // it stays as it is and out of the list of changes.
+  const rep = (re, to, reason, lead = false) => {
     text = text.replace(re, (...m) => {
       const after = typeof to === 'function' ? to(...m) : to.replace(/\$(\d)/g, (_, i) => m[i] ?? '');
-      return record(m[0], after, reason);
+      if (!lead) return record(m[0], after, reason);
+      const p = m[1].length;
+      return m[1] + record(m[0].slice(p), after.slice(p), reason);
     });
   };
   const [d0, d1, s0, s1] = english ? ['“', '”', '‘', '’'] : ['„', '“', '‚', '‘'];
@@ -60,16 +64,18 @@ function improve(text, english) {
   }, 'Typografisches Anführungszeichen oder Apostroph');
   rep(/\.{3}/g, '…', 'Auslassungspunkte');
   rep(/---/g, '—', 'Geviertstrich');
+  rep(/(\d)( - )(?=\d)/g, '$1 − ', 'Minuszeichen zwischen Zahlen', true);
   rep(/ --? /g, ' – ', 'Gedankenstrich');
   rep(/--/g, '–', 'Halbgeviertstrich');
   rep(/(^|[\s(])-(\d)/gm, '$1−$2', 'Minuszeichen');
-  rep(/(?<=\d) ?[x×] ?(?=\d)/g, (m, at, all) =>
-    m === 'x' && all[at - 1] === '0' && !/\d/.test(all[at - 2] || '') ? m : ' × ', 'Malzeichen mit Abständen');
-  rep(abbreviations, formatAbbreviation, 'Abkürzung mit schmalem geschütztem Leerzeichen');
+  // 0x1F is hex, not 0 × 1F.
+  rep(/(\d)( ?[x×] ?)(?=\d)/g, (m, d, sign, at, all) =>
+    sign === 'x' && d === '0' && !/\d/.test(all[at - 1] || '') ? m : d + ' × ', 'Malzeichen mit Abständen', true);
+  rep(abbreviations, (m, before, form) => before + formatAbbreviation(form), 'Abkürzung mit schmalem geschütztem Leerzeichen', true);
   const spaceReason = 'Geschütztes Leerzeichen';
   rep(new RegExp(`(\\d{1,2}\\.) (${MONTHS})(?![\\p{L}])`, 'gu'), '$1\u00A0$2', spaceReason);
   rep(/(§§?|Nr\.|S\.|Abb\.|Tab\.|Kap\.|Abs\.|Art\.|Bd\.|Dr\.|Prof\.) (?=[\d\p{Lu}])/gu, '$1\u00A0', spaceReason);
-  rep(UNIT_AFTER_NUMBER, '$1\u00A0$2', spaceReason);
+  rep(UNIT_AFTER_NUMBER, '$1$2\u00A0$3', spaceReason, true);
   rep(/ {2,}/g, ' ', 'Mehrfache Leerzeichen');
   rep(/ +([,;:!?)])/g, '$1', 'Leerzeichen vor Satzzeichen');
   return { text, count, changes: [...changes.values()] };
@@ -222,9 +228,10 @@ function formulaArguments(inner) {
 }
 
 function normalizeFormulaCalls(s) {
-  const namedCall = /(?<![\p{L}\p{N}_.\\])(?:Math\.)?(sqrt|sqr|wurzel|cbrt|abs|pow|potenz|frac)\s*\(/iu;
-  s = calls(s, namedCall, (m, inner) => {
-    const name = m[1].toLowerCase();
+  // The name must start a word: (^|non-word) is kept in front of the result.
+  const namedCall = /(^|[^\p{L}\p{N}_.\\])(?:Math\.)?(sqrt|sqr|wurzel|cbrt|abs|pow|potenz|frac)\s*\(/iu;
+  s = calls(s, namedCall, (m, inner) => m[1] + (() => {
+    const name = m[2].toLowerCase();
     if (['sqrt', 'sqr', 'wurzel'].includes(name)) return `\\sqrt{${inner}}`;
     if (name === 'cbrt') return `\\sqrt[3]{${inner}}`;
     if (name === 'abs') return `\\left|${inner}\\right|`;
@@ -235,7 +242,7 @@ function normalizeFormulaCalls(s) {
     // Keep the full base together, e.g. pow(-2,2) and pow(a+b,2).
     const atom = /^(?:[\p{L}]|\d+(?:[.,]\d+)?)$/u.test(base) ? base : `(${base})`;
     return `${atom}^{${exponent}}`;
-  });
+  })());
   const radical = c => c === '√' ? '\\sqrt' : '\\sqrt[' + (c === '∛' ? 3 : 4) + ']';
   s = calls(s, /([√∛∜])\s*\(/, (m, inner) => radical(m[1]) + '{' + inner + '}');
   return s.replace(/([√∛∜])\s*(\d+(?:[.,]\d+)?|[\p{L}])/gu, (_, c, atom) => radical(c) + '{' + atom + '}');
@@ -262,19 +269,19 @@ function toLatex(s) {
   const verbatim = [];
   const keep = value => '\u0001' + (verbatim.push(value) - 1) + '\u0001';
   s = calls(s, /\\(?:text|textrm|mbox|operatorname)\s*\{/, (m, inner) => keep(m[0] + inner + '}'), false);
-  s = normalizeFormulaCalls(s).replace(/\*\*/g, '^').replace(/\^([+−-]\d+(?:[.,]\d+)?)/g, '^{$1}');
+  s = normalizeFormulaCalls(s).replace(/\*\*/g, '^').replace(/\^([+−-]?\d+[.,]\d+|[+−-]\d+)/g, '^{$1}');
   s = s.replace(/(\d)\s*(°[CF]|[%‰]|[µμuA-Za-zΩ]+(?:\/[A-Za-z]+)?(?:\^?[23]|[²³])?)(?![\p{L}\d])/gu,
     (m, d, u) => isUnit(u) ? d + keep(unitTex(u)) : m);
-  s = s.replace(/(\d),(\d)/g, '$1{,}$2').replace(/(\d)\s*[x×]\s*(\d)/g, '$1 \\times $2')
+  s = s.replace(/(\d),(\d)/g, '$1{,}$2').replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1 \\times ')
     .replace(/°/g, '^\\circ ').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ]+/g, m => `^{${[...m].map(c => UNSUPER[c]).join('')}}`)
     .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ]+/g, m => `_{${[...m].map(c => UNSUB[c]).join('')}}`)
     .replace(/−/g, '-').replace(/√/g, '\\sqrt ')
     .replace(/[^\x00-\x7F\u0001]/g, c => BACK[c] ? `\\${BACK[c]} ` : Object.entries(DOUBLE).find(([, v]) => v === c) ? `\\mathbb{${Object.entries(DOUBLE).find(([, v]) => v === c)[0]}}` : c);
   // Descriptive subscripts (eff, max, ges) are upright by ISO 80000; one or two letters stay indices.
   s = s.replace(/_\{?([A-Za-z]{3,})\}?(?![A-Za-z])/g, '_{\\mathrm{$1}}');
-  const word = list => new RegExp(`(?<![\\\\A-Za-z])(${list.join('|')})(?![A-Za-z])`, 'g');
-  s = s.replace(word(Object.keys(GREEK)), '\\$1').replace(word(FUNCS), '\\$1').replace(word(['sum', 'prod', 'int']), '\\$1')
-    .replace(word(['infinity', 'inf']), '\\infty')
+  const word = list => new RegExp(`(^|[^\\\\A-Za-z])(${list.join('|')})(?![A-Za-z])`, 'g');
+  s = s.replace(word(Object.keys(GREEK)), '$1\\$2').replace(word(FUNCS), '$1\\$2').replace(word(['sum', 'prod', 'int']), '$1\\$2')
+    .replace(word(['infinity', 'inf']), '$1\\infty')
     .replace(/<=>/g, ' \\Leftrightarrow ').replace(/=>/g, ' \\Rightarrow ').replace(/->/g, ' \\to ').replace(/<=/g, ' \\leq ')
     .replace(/>=/g, ' \\geq ').replace(/!=/g, ' \\neq ').replace(/\+\/?-/g, ' \\pm ').replace(/~=/g, ' \\approx ')
     .replace(/\.\.\./g, '\\dots ').replace(/\*/g, ' \\cdot ');
@@ -395,11 +402,11 @@ const QUANTITIES = {
   Masse: { 'µg': 1e-9, mg: 1e-6, g: 1e-3, kg: 1, t: 1e3, Pfund: 0.5, oz: 0.028349523125, lb: 0.45359237, ct: 2e-4 },
   Zeit: { ns: 1e-9, 'µs': 1e-6, ms: 1e-3, s: 1, min: 60, h: 3600, d: 86400, Woche: 604800, Jahr: 31557600 },
   Geschwindigkeit: { 'm/s': 1, 'km/h': 1 / 3.6, mph: 0.44704, kn: 1852 / 3600, 'ft/s': 0.3048 },
-  Druck: { Pa: 1, hPa: 100, kPa: 1e3, MPa: 1e6, mbar: 100, bar: 1e5, psi: 6894.757293168, atm: 101325, mmHg: 133.322387415, Torr: 101325 / 760 },
-  Energie: { J: 1, kJ: 1e3, MJ: 1e6, Wh: 3600, kWh: 3.6e6, MWh: 3.6e9, cal: 4.184, kcal: 4184, eV: 1.602176634e-19, BTU: 1055.05585262 },
+  Druck: { mPa: 1e-3, Pa: 1, hPa: 100, kPa: 1e3, MPa: 1e6, mbar: 100, bar: 1e5, psi: 6894.757293168, atm: 101325, mmHg: 133.322387415, Torr: 101325 / 760 },
+  Energie: { mJ: 1e-3, J: 1, kJ: 1e3, MJ: 1e6, Wh: 3600, kWh: 3.6e6, MWh: 3.6e9, cal: 4.184, kcal: 4184, eV: 1.602176634e-19, BTU: 1055.05585262 },
   Leistung: { mW: 1e-3, W: 1, kW: 1e3, MW: 1e6, PS: 735.49875, hp: 745.69987158227 },
   Kraft: { mN: 1e-3, N: 1, kN: 1e3, kp: 9.80665, lbf: 4.4482216152605 },
-  Frequenz: { Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9, rpm: 1 / 60 },
+  Frequenz: { mHz: 1e-3, Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9, rpm: 1 / 60 },
   Winkel: { rad: 1, '°': Math.PI / 180, gon: Math.PI / 200 },
   Daten: { bit: 0.125, B: 1, kB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3, TiB: 1024 ** 4 },
 };
@@ -417,6 +424,9 @@ function unitOf(u) {
   else if (Object.hasOwn(ALIASES, u.toLowerCase())) u = ALIASES[u.toLowerCase()];
   if (Object.hasOwn(TEMPS, u)) return { q: 'Temperatur', u };
   for (const [q, units] of Object.entries(QUANTITIES)) if (Object.hasOwn(units, u)) return { q, u };
+  // Typed in one case (kwh, MHZ, Kwh), the case is left to us. Mixed case is deliberate:
+  // mPa is not MPa, so a prefix with the wrong case stays unknown instead of off by 10⁹.
+  if (u !== u.toLowerCase() && u !== u.toUpperCase() && u.slice(1) !== u.slice(1).toLowerCase()) return null;
   const matches = [];
   for (const [q, units] of Object.entries(QUANTITIES)) {
     for (const symbol of Object.keys(units)) {
@@ -470,9 +480,10 @@ function convertUnits(input) {
   if (!source && target === undefined) {
     // Keep large decimal, hex and binary integers exact when converting bases.
     const integer = m[1].replace(/[\s']/g, '').replace('−', '-');
-    if (!Number.isSafeInteger(value) && /^(?:[+-]?\d+|0x[\da-f]+|0b[01]+)$/i.test(integer)) {
+    if ((!Number.isSafeInteger(value) || Math.abs(value) >= 1e12) && /^(?:[+-]?\d+|0x[\da-f]+|0b[01]+)$/i.test(integer)) {
       const n = BigInt(integer);
-      return { rows: [['Deutsch', n.toLocaleString('de-DE').replace(/\./g, ' ')], ['Englisch', n.toLocaleString('en-US')],
+      const digits = (n < 0n ? -n : n).toString();
+      return { rows: [['Deutsch', (n < 0n ? '−' : '') + digits.replace(/\B(?=(\d{3})+$)/g, '\u202F')], ['Englisch', n.toLocaleString('en-US')],
         ...(n >= 0n ? [['Hexadezimal', '0x' + n.toString(16).toUpperCase()], ['Binär', n.toString(2)]] : [])] };
     }
     const n = Math.trunc(value);
@@ -523,6 +534,14 @@ $('#keyboard').innerHTML = KEY_ROWS.map((r, n) => `<div class="krow" style="--in
   r.map(code => { const k = KEYS[code] || ['', '', '', '']; return `<div class="key">${legend(k[1])}${legend(k[3])}${legend(k[0])}${legend(k[2])}</div>`; }).join('') +
   '</div>').join('');
 
+// Touch: one layer at a time, so a finger hits one character per key.
+$('.klayers').addEventListener('click', e => {
+  const b = e.target.closest('[data-layer]');
+  if (!b) return;
+  $('#keyboard').dataset.layer = b.dataset.layer;
+  $$('.klayers [data-layer]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+
 // ===================== Textersetzungen =====================
 
 const REPLACEMENTS = [
@@ -562,11 +581,13 @@ function toolSuggestions(query, styles = false) {
   if (/^[-+−]?[\d.,']*\d\s*[^\d\s.,']/.test(q) && !/[=^*]/.test(q) && !/^[0-9a-f]{4,6}$/i.test(q)) {
     convertUnits(q).rows.slice(0, 4).forEach(([label, text]) => out.push([`Umgerechnet (${label})`, text]));
     if (out.length) return out;
+    // A measurement with an unknown unit (1 mPa in Pa) is no text to restyle.
+    styles = false;
   }
   const words = q.split(/\s+/).length;
   // "_" is an index only before a brace, a digit or a single letter (x_1, v_0, x_a);
   // emoji shortcodes and snake_case words (:thumbs_up:, heart_eyes) are no formulas.
-  const formula = (/[=^*]|<=|>=|!=|\bsqrt\(|\\[a-z]+/i.test(q) || /_(?:\{|\d|[a-z](?![a-z]))/i.test(q))
+  const formula = (/[=^*√∛∜]|<=|>=|!=|\b(?:Math\.)?(?:sqrt|sqr|wurzel|cbrt|abs|pow|potenz|frac)\s*\(|\\[a-z]+/i.test(q) || /_(?:\{|\d|[a-z](?![a-z]))/i.test(q))
     && /[a-z0-9]/i.test(q) && !/^:[\w+-]+:$/.test(q);
   if (formula) {
     const tex = toLatex(q);

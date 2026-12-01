@@ -13,7 +13,7 @@ use std::time::Duration;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::image::Image;
-use tauri::{AppHandle, Emitter, LogicalPosition, Manager, PhysicalPosition, State, Theme, WebviewWindow, WindowEvent, Wry};
+use tauri::{AppHandle, Emitter, LogicalPosition, Manager, PhysicalPosition, Theme, WebviewWindow, WindowEvent, Wry};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
@@ -166,10 +166,12 @@ fn open(app: &AppHandle, from_shortcut: bool) {
     let target = if from_shortcut { platform::capture() } else { platform::Target::default() };
     place(app, &win, target.anchor);
     let selection = target.selection.clone();
+    let editable = target.editable;
     *app.state::<Target>().0.lock().unwrap() = target;
     let _ = win.show();
     let _ = win.set_focus();
-    let _ = win.emit("shown", selection);
+    let mode = if editable && platform::trusted() { "insert" } else { "copy" };
+    let _ = win.emit("shown", serde_json::json!({ "selection": selection, "mode": mode }));
 }
 
 /// Puts the window below the anchor (text cursor or mouse pointer), or above it
@@ -221,44 +223,129 @@ fn close(app: &AppHandle) {
     platform::restore(app, &app.state::<Target>().0.lock().unwrap());
 }
 
-/// Called by the page with the chosen character.
-#[tauri::command]
-fn pick(app: AppHandle, text: String, target: State<Target>) {
-    let (editable, certain) = { let t = target.0.lock().unwrap(); (t.editable, t.certain) };
-    close(&app);
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let clipboard = app.state::<Clipboard>();
-        let mut guard = clipboard.0.lock().unwrap();
-        let Some(cb) = guard.as_mut() else { return };
-        if !editable || !certain {
-            // Copy too when the text field was not recognised, so nothing is lost.
-            let _ = cb.set_text(text.clone());
-            if !editable {
-                return;
+/// What the clipboard held before a paste, when it can be put back without loss.
+enum Saved {
+    Empty,
+    Text(String),
+    Image(arboard::ImageData<'static>),
+    Files(Vec<std::path::PathBuf>),
+}
+
+impl Saved {
+    /// None when the content has more than one form (formatted text, an image with
+    /// a caption): that cannot be restored completely, so the text is typed instead.
+    fn take(cb: &mut arboard::Clipboard) -> Option<Saved> {
+        if let Ok(files) = cb.get().file_list() {
+            if !files.is_empty() {
+                return Some(Saved::Files(files));
             }
         }
-        // Give the other app time to take the focus back. Key events go out on
-        // the main thread: macOS requires that for the keyboard layout lookup.
-        sleep(Duration::from_millis(180));
-        let previous = cb.get_text();
-        // Short text, and anything while the clipboard holds an image or files,
-        // is typed: the clipboard stays untouched. Longer text is pasted.
-        let typed = !certain || text.chars().count() <= 40 && !text.contains('\n') || previous.is_err() && cb.get_image().is_ok();
-        if typed {
-            let _ = app.run_on_main_thread(move || platform::type_text(&text));
-            return;
+        let text = cb.get_text().ok().filter(|t| !t.is_empty());
+        let html = cb.get().html().ok().filter(|h| !h.is_empty());
+        let image = cb.get_image().ok();
+        match (text, html, image) {
+            (None, None, None) => Some(Saved::Empty),
+            (Some(text), None, None) => Some(Saved::Text(text)),
+            (None, None, Some(image)) => Some(Saved::Image(image)),
+            _ => None,
         }
-        if cb.set_text(text).is_err() {
-            return;
+    }
+
+    fn restore(self, cb: &mut arboard::Clipboard) {
+        let _ = match self {
+            Saved::Empty => cb.clear(),
+            Saved::Text(text) => cb.set_text(text),
+            Saved::Image(image) => cb.set_image(image),
+            Saved::Files(files) => cb.set().file_list(&files),
+        };
+    }
+}
+
+/// Runs a key action on the main thread (macOS needs that for the keyboard layout)
+/// and waits for its result.
+fn on_main(app: &AppHandle, action: impl FnOnce() -> bool + Send + 'static) -> bool {
+    let (tx, rx) = std::sync::mpsc::channel();
+    if app.run_on_main_thread(move || { let _ = tx.send(action()); }).is_err() {
+        return false;
+    }
+    rx.recv_timeout(Duration::from_secs(5)).unwrap_or(false)
+}
+
+/// Waits until the app or window that had the focus at the shortcut is in front
+/// again. If another one comes to the front meanwhile, no key goes out.
+fn target_back(app: &AppHandle) -> bool {
+    let target = { let t = app.state::<Target>(); let t = t.0.lock().unwrap(); platform::Target { window: t.window, ..platform::Target::default() } };
+    sleep(Duration::from_millis(120));
+    for _ in 0..20 {
+        match platform::target_in_front(&target) {
+            None => return true,
+            Some(true) => {
+                // Let the app give the focus back to its text field.
+                sleep(Duration::from_millis(60));
+                return platform::target_in_front(&target) != Some(false);
+            }
+            Some(false) => sleep(Duration::from_millis(30)),
         }
-        let _ = app.run_on_main_thread(platform::paste);
-        // Restore the text that was there, after slow apps have pasted too.
-        sleep(Duration::from_millis(900));
-        if let Ok(previous) = previous {
-            let _ = cb.set_text(previous);
+    }
+    false
+}
+
+/// Inserts or copies the chosen text; returns "inserted", "copied" or "failed".
+fn take(app: &AppHandle, text: String, editable: bool, certain: bool) -> &'static str {
+    let clipboard = app.state::<Clipboard>();
+    let mut guard = clipboard.0.lock().unwrap();
+    let copy = |guard: &mut Option<arboard::Clipboard>| guard.as_mut().is_some_and(|cb| cb.set_text(text.clone()).is_ok());
+    let mut copied = false;
+    if !editable || !certain {
+        // Copy too when the text field was not recognised, so nothing is lost.
+        copied = copy(&mut guard);
+        if !editable {
+            return if copied { "copied" } else { "failed" };
         }
-    });
+    }
+    if !target_back(app) {
+        // Another window came to the front: copy instead of typing into it.
+        if !copied {
+            copied = copy(&mut guard);
+        }
+        return if copied { "copied" } else { "failed" };
+    }
+    // One line is typed: the clipboard stays untouched. Several lines are pasted
+    // (typing a line break could send a message), unless the clipboard holds
+    // something that could not be put back without loss.
+    let saved = if text.contains('\n') && certain { guard.as_mut().and_then(Saved::take) } else { None };
+    let Some(saved) = saved else {
+        let typed = { let text = text.clone(); on_main(app, move || platform::type_text(&text)) };
+        return if typed { "inserted" } else if copied || copy(&mut guard) { "copied" } else { "failed" };
+    };
+    let Some(cb) = guard.as_mut() else { return "failed" };
+    if cb.set_text(text.clone()).is_err() {
+        return "failed";
+    }
+    let ours = platform::clipboard_version();
+    if !on_main(app, platform::paste) {
+        // The text stays in the clipboard to paste by hand.
+        return "copied";
+    }
+    // Put back what was there, after slow apps have pasted too, but only while the
+    // clipboard still holds our text: something copied meanwhile stays.
+    sleep(Duration::from_millis(900));
+    let unchanged = match (ours, platform::clipboard_version()) {
+        (Some(a), Some(b)) => a == b,
+        _ => cb.get_text().ok().as_deref() == Some(text.as_str()),
+    };
+    if unchanged {
+        saved.restore(cb);
+    }
+    "inserted"
+}
+
+/// Called by the page with the chosen character. The answer says what happened.
+#[tauri::command]
+async fn pick(app: AppHandle, text: String) -> String {
+    let (editable, certain) = { let t = app.state::<Target>(); let t = t.0.lock().unwrap(); (t.editable, t.certain) };
+    close(&app);
+    tauri::async_runtime::spawn_blocking(move || take(&app, text, editable, certain)).await.unwrap_or("failed").to_string()
 }
 
 #[tauri::command]

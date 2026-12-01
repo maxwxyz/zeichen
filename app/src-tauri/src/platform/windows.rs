@@ -34,7 +34,18 @@ pub fn capture() -> Target {
     }
 }
 
-/// Gives the focus back to the window that was in front.
+/// Whether the window that was in front at the shortcut is in front again.
+pub fn target_in_front(target: &Target) -> Option<bool> {
+    (target.window != 0).then(|| unsafe { GetForegroundWindow() } as isize == target.window)
+}
+
+/// Grows with every change of the clipboard.
+pub fn clipboard_version() -> Option<u64> {
+    Some(u64::from(unsafe { windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber() }))
+}
+
+/// Gives the focus back to the window that was in front. Whether that worked is
+/// checked before any key goes out (target_in_front).
 pub fn restore(_app: &tauri::AppHandle, target: &Target) {
     if target.window != 0 {
         unsafe { SetForegroundWindow(target.window as HWND) };
