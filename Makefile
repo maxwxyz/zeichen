@@ -1,4 +1,4 @@
-.PHONY: build test browser-test release
+.PHONY: build test browser-test release app app-dev
 
 build:
 	python3 scripts/build.py
@@ -12,3 +12,16 @@ browser-test: test
 
 release: test
 	python3 scripts/release.py
+
+# Desktop app (Tauri). Needs Rust and Node.js; see app/README.md.
+# On macOS only Zeichen.app: the DMG step needs permission to control the Finder.
+APP_BUNDLES := $(if $(filter Darwin,$(shell uname)),--bundles app,)
+
+app: test
+	python3 -m scripts.app_web
+	touch app/src-tauri/build.rs  # the build year in the menu comes from build.rs
+	cd app && npm ci && npx tauri build $(APP_BUNDLES)
+
+app-dev: build
+	python3 -m scripts.app_web
+	cd app && npm ci && npx tauri dev

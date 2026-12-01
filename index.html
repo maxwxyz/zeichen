@@ -7,10 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Persönliches Nachschlagewerk: Sonderzeichen zum Kopieren, Schreibregeln nach Duden und DIN 5008, Einheiten, Zitieren, Englisch.">
 <title>Zeichen &amp; Regeln</title>
-<script>try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.getItem('docsTheme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<script>if (/[?&]app\b/.test(location.search)) document.documentElement.classList.add('app');
+try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.getItem('docsTheme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1d1f'/%3E%3Ctext x='16' y='24' font-size='22' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3E%E2%80%9E%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="webfonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="zeichen.css?v=ce7f3a7f0a">
+<link rel="stylesheet" href="zeichen.css?v=82a02567e8">
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
@@ -86,8 +87,16 @@
 
 <section class="block" id="favoriten">
   <h2>Favoriten</h2>
-  <p class="lead">Ein Klick kopiert das Zeichen. In der Detailleiste findest du seine Codes und kannst es mit ☆ als Favorit speichern.</p>
+  <p class="lead">Ein Klick kopiert das Zeichen, die Detailleiste zeigt seine Codes. Rechtsklick oder ⌘D bzw. Strg+D setzt oder entfernt einen Favoriten, ebenso ☆ in der Detailleiste.</p>
   <div class="tiles" id="favtiles"></div>
+  <div class="app-only app-tools"><button type="button" class="pill" id="fav-edit">Favoriten bearbeiten</button><button type="button" class="pill" id="snip-edit">Textbausteine</button><span class="note" id="fav-hint">Rechtsklick oder ⌘D bzw. Strg+D auf ein Zeichen setzt einen Favoriten.</span></div>
+  <div class="app-only" id="frequent-block"><h3>Häufig</h3><div class="chips" id="frequent"></div></div>
+  <div class="app-only" id="snippet-editor" hidden>
+    <h3>Textbausteine</h3>
+    <p class="note">Kürzel oder Text in die Suche tippen, Enter fügt den Baustein ein. Gespeichert nur auf diesem Gerät.</p>
+    <div id="snippet-list"></div>
+    <div class="app-tools"><button type="button" class="pill" id="snip-add">Neuer Textbaustein</button><button type="button" class="pill" id="snip-done">Fertig</button></div>
+  </div>
   <div class="toolbar"><button type="button" class="pill" id="fav-export" title="Favoriten als Liste für zeichen.js kopieren">Liste kopieren</button><button type="button" class="pill" id="fav-reset">Zurücksetzen</button></div>
 </section>
 
@@ -631,7 +640,7 @@ Weber, C. (2021). <i>Titel des Buches</i>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="keys.js?v=4030c6cfdf"></script>
-<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=12b184a2e4"></script>
-<script src="tools.js?v=e51312e5b5"></script>
+<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=1a1ed8dd8f"></script>
+<script src="tools.js?v=e6f96d7f43"></script>
 </body>
 </html>

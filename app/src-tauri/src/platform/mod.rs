@@ -1,0 +1,70 @@
+// What depends on the operating system: finding the text cursor of the active app,
+// returning to that app and sending the paste shortcut.
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::{capture, request_permissions, restore};
+
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::{capture, light_taskbar, request_permissions, restore};
+
+// Linux: the window opens at the mouse pointer and the character is copied.
+// Wayland does not reveal the text cursor or let apps type into others, and on
+// X11 the focused widget cannot be told apart reliably from a terminal.
+#[cfg(target_os = "linux")]
+pub fn capture() -> Target {
+    Target::default()
+}
+#[cfg(target_os = "linux")]
+pub fn restore(_app: &tauri::AppHandle, _target: &Target) {}
+#[cfg(target_os = "linux")]
+pub fn request_permissions() {}
+
+/// Whether the taskbar is light; only Windows reports it (see windows.rs).
+#[cfg(not(windows))]
+pub fn light_taskbar() -> Option<bool> {
+    None
+}
+
+/// A point on screen to open the window at: the text cursor (with its height) or
+/// the mouse pointer. `logical` tells whether it is in logical or physical pixels.
+#[derive(Clone, Copy)]
+pub struct Anchor {
+    pub x: f64,
+    pub y: f64,
+    pub height: f64,
+    pub logical: bool,
+}
+
+/// The state when the shortcut was pressed.
+#[derive(Default)]
+pub struct Target {
+    /// A text field had the focus: insert instead of copying.
+    pub editable: bool,
+    pub anchor: Option<Anchor>,
+    /// Text selected in that app (macOS); the window starts with it as the query.
+    pub selection: String,
+    /// The window to give the focus back to (Windows).
+    #[allow(dead_code)]
+    pub window: isize,
+}
+
+/// Types text into the app that has the focus, without the clipboard. Main thread.
+pub fn type_text(text: &str) {
+    use enigo::{Enigo, Keyboard, Settings};
+    if let Ok(mut enigo) = Enigo::new(&Settings::default()) {
+        let _ = enigo.text(text);
+    }
+}
+
+/// Sends ⌘V or Ctrl+V to the app that has the focus. Main thread.
+pub fn paste() {
+    use enigo::{Direction, Enigo, Key, Keyboard, Settings};
+    let Ok(mut enigo) = Enigo::new(&Settings::default()) else { return };
+    let modifier = if cfg!(target_os = "macos") { Key::Meta } else { Key::Control };
+    let _ = enigo.key(modifier, Direction::Press);
+    let _ = enigo.key(Key::Unicode('v'), Direction::Click);
+    let _ = enigo.key(modifier, Direction::Release);
+}

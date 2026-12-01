@@ -455,43 +455,34 @@ function fromRoman(s) {
   const n = [...s.toUpperCase()].reduce((t, c, i, a) => t + (V[c] < (V[a[i + 1]] || 0) ? -V[c] : V[c]), 0);
   return n < 4000 && toRoman(n) === s.toUpperCase() ? n : null;
 }
-function runUnits() {
-  const input = $('#u-in').value.trim();
-  const out = $('#u-out');
-  if (!input) { out.innerHTML = ''; return; }
-  if (/^[IVXLCDM]+$/i.test(input) && fromRoman(input)) { out.innerHTML = row('Arabisch', String(fromRoman(input))); return; }
+// Returns { note, rows: [[label, text]] } for "10 cm in m", "5 in", "1987", "MCMLXXXVII".
+function convertUnits(input) {
+  if (/^[IVXLCDM]+$/i.test(input) && fromRoman(input)) return { rows: [['Arabisch', String(fromRoman(input))]] };
   const m = input.match(/^(0x[0-9a-f]+|0b[01]+|[-+−]?[\d.,'\s]*\d)\s*(.*)$/i);
-  if (!m) { out.innerHTML = '<p class="note">Beispiele: 10 cm in m, 5 in, 20 °C in °F, 1,5 kWh, 1987, MCMLXXXVII</p>'; return; }
+  if (!m) return { note: 'Beispiele: 10 cm in m, 5 in, 20 °C in °F, 1,5 kWh, 1987, MCMLXXXVII', rows: [] };
   const value = /^0x/i.test(m[1]) ? parseInt(m[1], 16) : /^0b/i.test(m[1]) ? parseInt(m[1].slice(2), 2) : parseNumber(m[1]);
-  if (!Number.isFinite(value)) { out.innerHTML = '<p class="note">Bitte eine gültige Zahl eingeben.</p>'; return; }
+  if (!Number.isFinite(value)) return { note: 'Bitte eine gültige Zahl eingeben.', rows: [] };
   const [source, target, extra] = m[2].split(/\s+(?:in|to|nach|zu)\s+|\s*(?:→|->|=)\s*/i);
-  if (extra !== undefined) { out.innerHTML = '<p class="note">Bitte eine Zieleinheit angeben.</p>'; return; }
+  if (extra !== undefined) return { note: 'Bitte eine Zieleinheit angeben.', rows: [] };
   const from = unitOf(source), to = unitOf(target);
   const ambiguous = from?.ambiguous || to?.ambiguous;
-  if (ambiguous) {
-    out.innerHTML = `<p class="note">Welche Einheit meinst du? ${ambiguous.map(esc).join(' oder ')}.</p>`;
-    return;
-  }
+  if (ambiguous) return { note: `Welche Einheit meinst du? ${ambiguous.join(' oder ')}.`, rows: [] };
   if (!source && target === undefined) {
     // Keep large decimal, hex and binary integers exact when converting bases.
     const integer = m[1].replace(/[\s']/g, '').replace('−', '-');
     if (!Number.isSafeInteger(value) && /^(?:[+-]?\d+|0x[\da-f]+|0b[01]+)$/i.test(integer)) {
       const n = BigInt(integer);
-      out.innerHTML = row('Deutsch', n.toLocaleString('de-DE').replace(/\./g, '\u202F')) +
-        row('Englisch', n.toLocaleString('en-US')) +
-        (n >= 0n ? row('Hexadezimal', '0x' + n.toString(16).toUpperCase()) + row('Binär', n.toString(2)) : '');
-      return;
+      return { rows: [['Deutsch', n.toLocaleString('de-DE').replace(/\./g, ' ')], ['Englisch', n.toLocaleString('en-US')],
+        ...(n >= 0n ? [['Hexadezimal', '0x' + n.toString(16).toUpperCase()], ['Binär', n.toString(2)]] : [])] };
     }
     const n = Math.trunc(value);
-    out.innerHTML = row('Deutsch', formatDe(value)) +
-      row('Englisch', value.toLocaleString('en-US', { maximumFractionDigits: 10 })) +
-      (Number.isInteger(value) && n > 0 && n < 4000 ? row('Römisch', toRoman(n)) : '') +
-      (Number.isSafeInteger(value) && n >= 0 ? row('Hexadezimal', '0x' + n.toString(16).toUpperCase()) + row('Binär', n.toString(2)) : '');
-    return;
+    return { rows: [['Deutsch', formatDe(value)], ['Englisch', value.toLocaleString('en-US', { maximumFractionDigits: 10 })],
+      ...(Number.isInteger(value) && n > 0 && n < 4000 ? [['Römisch', toRoman(n)]] : []),
+      ...(Number.isSafeInteger(value) && n >= 0 ? [['Hexadezimal', '0x' + n.toString(16).toUpperCase()], ['Binär', n.toString(2)]] : [])] };
   }
-  if (!from) { out.innerHTML = `<p class="note">Einheit „${esc(source)}“ kenne ich nicht.</p>`; return; }
-  if (target !== undefined && !to) { out.innerHTML = `<p class="note">Unbekannte Zieleinheit „${esc(target)}“.</p>`; return; }
-  if (to && to.q !== from.q) { out.innerHTML = `<p class="note">${esc(from.u)} und ${esc(to.u)} gehören zu unterschiedlichen Größen.</p>`; return; }
+  if (!from) return { note: `Einheit „${source}“ kenne ich nicht.`, rows: [] };
+  if (target !== undefined && !to) return { note: `Unbekannte Zieleinheit „${target}“.`, rows: [] };
+  if (to && to.q !== from.q) return { note: `${from.u} und ${to.u} gehören zu unterschiedlichen Größen.`, rows: [] };
   const convert = (v, a, b) => {
     if (a === b) return v;
     if (from.q === 'Temperatur') {
@@ -506,8 +497,14 @@ function runUnits() {
     const readable = targets.filter(u => { const v = Math.abs(convert(value, from.u, u)); return v === 0 || (v >= 1e-3 && v < 1e7); });
     if (readable.length) targets = readable;
   }
-  out.innerHTML = `<p class="note">${esc(from.q)}</p>` +
-    targets.map(u => row(u, `${formatDe(convert(value, from.u, u), 7)}${u === '°' ? '' : '\u00A0'}${u}`)).join('');
+  return { note: from.q, rows: targets.map(u => [u, `${formatDe(convert(value, from.u, u), 7)}${u === '°' ? '' : ' '}${u}`]) };
+}
+function runUnits() {
+  const input = $('#u-in').value.trim();
+  const out = $('#u-out');
+  if (!input) { out.innerHTML = ''; return; }
+  const { note, rows } = convertUnits(input);
+  out.innerHTML = (note ? `<p class="note">${esc(note)}</p>` : '') + rows.map(([label, text]) => row(label, text)).join('');
 }
 $('#u-in').addEventListener('input', runUnits);
 
@@ -549,3 +546,40 @@ $('#repl-mac').addEventListener('click', () => download('Textersetzungen.plist',
 $('#repl-win').addEventListener('click', () => download('Textersetzungen.ahk',
   '#Requires AutoHotkey v2.0\n; Zeichen & Regeln: Kürzel tippen, dann Leertaste oder Satzzeichen.\n' +
   REPLACEMENTS.map(([k, v]) => `:?:${k.replace(/[`;:]/g, '`$&')}::${v.replace(/[`;]/g, '`$&')}`).join('\n') + '\n', 'text/plain'));
+
+// ===================== Werkzeuge in der Suche =====================
+
+// What the search offers for longer input, in this order: formula, improved
+// text, text styles. Numbers with units are converted. Single words return nothing.
+// styles: also offer text styles (for text handed over by the app, or longer
+// text without other hits); otherwise a two-word search would get them on top.
+function toolSuggestions(query, styles = false) {
+  const q = query.trim();
+  if (!q) return [];
+  const out = [];
+  // Conversion: "10 cm in m", "5 in", "20 °C in °F". Plain numbers stay with the code search.
+  if (/^[-+−]?[\d.,']*\d\s*[^\d\s.,']/.test(q) && !/[=^*]/.test(q)) {
+    convertUnits(q).rows.slice(0, 4).forEach(([label, text]) => out.push([`Umgerechnet (${label})`, text]));
+    if (out.length) return out;
+  }
+  const words = q.split(/\s+/).length;
+  const formula = /[=^_*]|<=|>=|!=|\bsqrt\(|\\[a-z]+/i.test(q) && /[a-z0-9]/i.test(q);
+  if (formula) {
+    const tex = toLatex(q);
+    out.push(['Formel', fromLatex(tex, 'text', true)], ['Formel als LaTeX', tex]);
+  }
+  const fancy = /[\u{1D400}-\u{1D7FF}℀-⅏Ⓐ-ⓩ！-～ᴀ-ᴫ]/u.test(q);
+  if (fancy) out.push(['Normaler Text', plain(q)]);
+  let text = q;
+  if (!formula && (words > 1 || /["'.]|--/.test(q))) {
+    const better = improve(q, false);
+    if (better.count && better.text !== q) { out.push(['Verbessert', better.text]); text = better.text; }
+  }
+  if (styles && !formula && !fancy && /\p{L}/u.test(q)) {
+    for (const name of ['Fett', 'Kursiv', 'Schreibschrift']) {
+      const style = STYLES.find(st => st[0] === name);
+      if (style) out.push([name, style[1](text)]);
+    }
+  }
+  return out;
+}

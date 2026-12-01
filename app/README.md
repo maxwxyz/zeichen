@@ -1,0 +1,70 @@
+# Zeichen als App
+
+Die App läuft im Hintergrund, auf dem Mac in der Menüleiste, unter Windows und Linux im Infobereich der Taskleiste. Die Tastenkombination öffnet in jeder App ein kleines Suchfenster:
+
+| System | Tastenkombination |
+| --- | --- |
+| macOS | ⌃ ⌥ Z |
+| Windows, Linux | Strg + Alt + Z |
+
+Tippen sucht wie auf der Website (Name, Zeichen, `+-`, `U+2013`, `⌥-`, `\alpha`, Emoji). Ohne Eingabe stehen Favoriten und häufig genutzte Zeichen da. Pfeiltasten wählen, Enter oder Klick übernimmt, Esc leert die Suche und schließt beim zweiten Mal.
+
+- **War ein Textfeld aktiv,** öffnet sich das Fenster an der Einfügemarke und die Auswahl wird dort eingefügt: kurze Texte direkt getippt, ohne die Zwischenablage; längere über die Zwischenablage, die danach wieder ihren vorherigen Text hat. Enthält sie ein Bild oder Dateien, wird getippt und die Zwischenablage nicht angefasst.
+- **Sonst** öffnet es sich am Mauszeiger, und die Auswahl liegt in der Zwischenablage.
+- **War Text markiert** (macOS), steht er gleich in der Suche. Die Vorschläge oben ersetzen ihn: Formel, verbesserter Text, Schriftstile. Unter Windows und Linux nicht, weil die App dort einen Kopierbefehl senden müsste, während Strg+Alt noch gedrückt sind.
+
+Weitere Vorschläge erscheinen beim Tippen: `datum`, `uhrzeit` und `jetzt` (im Format der Systemsprache), Umrechnungen wie `10 cm in m`, Formeln wie `U = R*I^2` und eigene Textbausteine.
+
+**Favoriten** setzt oder entfernt ein Rechtsklick oder ⌘D bzw. Strg+D auf ein Zeichen. „Favoriten bearbeiten“ im Fenster: Klick entfernt, Ziehen sortiert. **Textbausteine** (Kürzel und Text) über den Knopf im Fenster oder „Textbausteine bearbeiten …“ im Menü; sie werden über ihr Kürzel gesucht. Beides speichert die App nur auf diesem Gerät, getrennt vom Browser.
+
+## Menü
+
+Das Symbol in der Menüleiste bzw. im Infobereich öffnet ein Menü:
+
+- **Zeichen öffnen** mit der aktuellen Tastenkombination
+- **Textbausteine bearbeiten …**
+- **Tastenkombination:** ⌃⌥ bzw. Strg+Alt mit Z (Standard), G, Punkt oder Leertaste. Die Wahl bleibt gespeichert (`tastenkombination.txt` im Einstellungsordner der App). Ist eine Kombination schon belegt, nimmt die App wieder Z. Auf dem Mac schaltet ⌃⌥ Leertaste bei mehreren Eingabequellen auch die Tastatur um.
+- **Symbol in der Menüleiste bzw. im Infobereich:** „Kontur“ (Standard) oder „Farbig“. Die Kontur passt sich an: auf dem Mac färbt das System sie wie seine eigenen Symbole, unter Windows richtet sie sich nach der Farbe der Taskleiste, unter Linux nach dem hellen oder dunklen Stil des Desktops. Gespeichert in `symbol.txt`.
+- **Beim Anmelden starten:** trägt die App beim System ein (macOS: Startobjekt unter `~/Library/LaunchAgents`, Windows: Autostart in der Registry, Linux: Eintrag unter `~/.config/autostart`).
+- **Verwendete Bibliotheken** mit Lizenz, je mit Link auf die Seite der Bibliothek, und **© Max Wilfinger** mit dem Jahr des Builds
+- **Beenden**
+
+Feste Kombinationen statt frei aufgenommener: Der Mac registriert eine Taste nach ihrer Position, Windows und Linux nach ihrem Aufdruck. Eine frei aufgenommene Kombination landet auf deutschen Tastaturen deshalb leicht auf der falschen Taste.
+
+## Was je System geht
+
+| | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| Fenster an der Einfügemarke | in den meisten Apps; in Browsern und Electron-Apps teils am Mauszeiger | in klassischen Textfeldern (Office, Editor); in Browsern meist am Mauszeiger | am Mauszeiger |
+| Direkt einfügen | ja | ja, wo die Einfügemarke erkannt wird | nein, nur kopieren |
+
+macOS fragt beim ersten Start nach der Freigabe unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**. Ohne sie kopiert die App nur. Unter Linux mit Wayland verlangt die Tastenkombination je nach Desktop eine Bestätigung des Systems.
+
+Die Kombination ist für eine deutsche Tastatur eingestellt: Auf dem Mac zählt die Position der Taste, deshalb steht im Code die Y-Position einer US-Tastatur. Weitere Kombinationen kommen in `src-tauri/src/main.rs` in die Liste `SHORTCUTS`.
+
+## Aufbau
+
+Die App zeigt dieselbe Seite wie die Website im App-Modus (`index.html?app`): nur Suchfeld, Favoriten und Zeichentreffer. Suche, Daten, Favoriten und Codes gibt es dadurch nur einmal. Die App hat eigene Favoriten, getrennt vom Browser.
+
+| Pfad | Inhalt |
+| --- | --- |
+| `src-tauri/src/main.rs` | Tastenkombination, Fenster, Infobereich, Einfügen oder Kopieren |
+| `src-tauri/src/platform/` | Einfügemarke finden und Fokus zurückgeben, je System |
+| `src-tauri/tauri.conf.json` | Fenster, Sicherheitsregeln, Paket |
+| `tray/` | Quellen der Kontur-Symbole (dunkel und hell), daraus `src-tauri/icons/tray/` |
+| `icon.svg` | Favicon der Website (aus `index.html`), Quelle der App-Symbole: `npx tauri icon icon.svg` |
+| `web/` | Kopie der Seite, erzeugt von `scripts/app_web.py`, nicht eingecheckt |
+
+## Bauen
+
+Voraussetzungen: Rust (`brew install rust` oder rustup), Node.js und Python 3.14. Unter Linux zusätzlich die Pakete aus dem App-Workflow.
+
+```bash
+make app-dev    # App zum Ausprobieren starten
+make app        # fertiges Paket bauen
+```
+
+`make app` erzeugt auf dem Mac `app/src-tauri/target/release/bundle/macos/Zeichen.app`; zum Installieren in den Ordner Programme ziehen. Ein DMG-Abbild baut nur der Workflow, weil sein Skript lokal die Erlaubnis bräuchte, den Finder zu steuern. Windows- und Linux-Pakete entstehen auf dem jeweiligen System oder über den Workflow **App für macOS, Windows und Linux bauen** (nur von Hand starten, er kostet Actions-Minuten).
+
+Die Pakete sind nicht signiert. macOS warnt deshalb beim ersten Öffnen: im Finder per Rechtsklick → Öffnen bestätigen. Windows zeigt einen SmartScreen-Hinweis: „Weitere Informationen“ → „Trotzdem ausführen“.
+

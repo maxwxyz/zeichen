@@ -26,6 +26,14 @@ webfonts/
 
 Im Upload-Programm die Anzeige versteckter Dateien einschalten, damit die Datei `.htaccess` mitübertragen wird. Beim Aktualisieren zuerst die Schrift, Daten und Skripte übertragen, danach `index.html` und zuletzt `sw.js`. Die JSON-Dateien unterstützen frühere Seitenstände. Der Upload benötigt ausschließlich den oben gezeigten Paketinhalt.
 
+## Suche
+
+Tippen startet die Suche von überall auf der Seite, ebenso `/`, ⌘F bzw. Strg+F und ⌘K. Gesucht wird nach deutschen und englischen Namen, Umgangsnamen (Klammeraffe, Spiegelstrich), Zeichen, Codes (`U+2013`, `&ndash;`, `\alpha`, `alt+0150`, `⌥-`), Kürzeln (`+-`, `->`) und Emoji-Kurzcodes. Oben erscheinen Vorschläge: Datum und Uhrzeit (`datum`, `jetzt`), Umrechnungen (`10 cm in m`), Formeln (`U = R*I^2`), verbesserter Text und eigene Textbausteine. Rechtsklick oder ⌘D bzw. Strg+D setzt Favoriten.
+
+## App für macOS, Windows und Linux
+
+Dieselbe Suche gibt es als App im Hintergrund: ⌃⌥Z bzw. Strg+Alt+Z öffnet in jeder App ein Suchfenster an der Einfügemarke und fügt das gewählte Zeichen ein oder kopiert es. Aufbau, Bauen und Grenzen stehen in [app/README.md](app/README.md).
+
 ## Bauen und prüfen
 
 Aus dem Repository-Stamm aufrufen. Der Build verwendet Python 3.14 und dessen Unicode-Daten. Für die JavaScript-Syntaxprüfung werden Node.js und für die Sammelbefehle Make benötigt. Die Python-Skripte verwenden die Standardbibliothek.
