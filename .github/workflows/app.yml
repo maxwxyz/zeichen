@@ -29,7 +29,7 @@ jobs:
         env:
           MACOS: ${{ inputs.macos || github.ref_type == 'tag' }}
         run: |
-          list='[{"os":"windows-2022","artifact":"zeichen-windows","files":"app/src-tauri/target/release/bundle/nsis/*.exe"},{"os":"ubuntu-24.04","artifact":"zeichen-linux","files":"app/src-tauri/target/release/bundle/deb/*.deb\napp/src-tauri/target/release/bundle/appimage/*.AppImage"}'
+          list='[{"os":"windows-2022","artifact":"zeichen-windows","files":"app/src-tauri/target/release/bundle/nsis/*.exe\napp/src-tauri/target/release/bundle/portable/*.zip"},{"os":"ubuntu-24.04","artifact":"zeichen-linux","files":"app/src-tauri/target/release/bundle/deb/*.deb\napp/src-tauri/target/release/bundle/appimage/*.AppImage"}'
           if [ "$MACOS" = "true" ]; then
             list="$list"',{"os":"macos-15","artifact":"zeichen-macos","files":"app/src-tauri/target/release/bundle/dmg/*.dmg"}'
           fi
@@ -70,6 +70,17 @@ jobs:
           else
             npx tauri build
           fi
+      # Windows ohne Installation: die exe allein als ZIP (braucht WebView2, das Windows 10/11 mitbringen).
+      - name: Portable Windows-Version packen
+        if: ${{ matrix.os == 'windows-2022' }}
+        shell: pwsh
+        run: |
+          $version = (Get-Content app/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $version = $env:GITHUB_REF_NAME.TrimStart('v') }
+          $dir = 'app/src-tauri/target/release/bundle/portable'
+          New-Item -ItemType Directory -Force -Path "$dir/Zeichen" | Out-Null
+          Copy-Item app/src-tauri/target/release/zeichen.exe "$dir/Zeichen/Zeichen.exe"
+          Compress-Archive -Path "$dir/Zeichen" -DestinationPath "$dir/Zeichen_${version}_x64-portable.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ matrix.artifact }}

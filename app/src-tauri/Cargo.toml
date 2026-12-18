@@ -1,6 +1,6 @@
 [package]
 name = "zeichen"
-version = "0.1.0"
+version = "1.0.1"
 description = "Zeichen: Sonderzeichen suchen und am Cursor einfügen"
 edition = "2021"
 

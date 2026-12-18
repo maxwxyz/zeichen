@@ -54,7 +54,7 @@ Der [GitHub-Workflow](.github/workflows/build.yml) läuft bei Pushes auf `main`,
 
 In GitHub unter **Actions → Zeichen prüfen und Upload-ZIP bauen → erfolgreicher Lauf → Artifacts** das Artefakt herunterladen. Das GitHub-Downloadarchiv enthält `zeichen.zip`. Dieses innere ZIP entpacken und seinen Inhalt wie oben beschrieben übertragen. Alternativ erzeugt `make release` das Upload-ZIP direkt auf deinem Rechner. Der Webserver-Upload erfolgt manuell.
 
-Ein Release entsteht über einen Tag: `git tag v1.2.0 && git push origin v1.2.0`. Dann baut der Workflow **App für macOS, Windows und Linux bauen** die App für alle drei Systeme mit dieser Versionsnummer und die Seite und legt `zeichen.zip`, DMG, Windows-Installer, DEB und AppImage als GitHub-Release ab. Releases bleiben, bis sie gelöscht werden; die Artefakte der Läufe verfallen nach wenigen Tagen.
+Ein Release entsteht über einen Tag: `git tag v1.2.0 && git push origin v1.2.0`. Dann baut der Workflow **App für macOS, Windows und Linux bauen** die App für alle drei Systeme mit dieser Versionsnummer und die Seite und legt `zeichen.zip`, DMG, Windows-Installer, portable Windows-Version (ZIP), DEB und AppImage als GitHub-Release ab. Releases bleiben, bis sie gelöscht werden; die Artefakte der Läufe verfallen nach wenigen Tagen.
 
 Das private GitHub-Repository schützt den Quellcode auf GitHub. Die Website liefert eine `noindex`-Anweisung mit. Bei einem Upload auf einen öffentlich erreichbaren Server bleibt die Seite über ihre URL abrufbar.
 
