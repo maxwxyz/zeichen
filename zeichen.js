@@ -150,6 +150,8 @@ const SYN = {
 // What people type for a symbol (lower case).
 // Everyday names, German and English, that neither the tile names nor Unicode use.
 const NICKNAMES = {
+  '→': 'pfeil nach rechts rechtspfeil', '←': 'pfeil nach links linkspfeil', '↔': 'pfeil links rechts doppelpfeil',
+  '↑': 'pfeil nach oben', '↓': 'pfeil nach unten',
   '@': 'klammeraffe affenschwanz affenohr at-zeichen', '#': 'hashtag raute nummernzeichen hash',
   '&': 'kaufmanns-und kaufmannsund ampersand et-zeichen', '^': 'zirkumflex dach caret hochdach',
   '|': 'pipe senkrechter strich verkettungsstrich', '\\': 'backslash ruckstrich umgekehrter schragstrich',
@@ -608,6 +610,7 @@ document.addEventListener('click', async e => {
   }
   if (t.closest('[data-export]')) { saveData(); return; }
   if (t.closest('[data-import]')) { appCall('keep_open', { on: true }); $('#import-file').click(); return; }
+  if (t.closest('#fav-reset') && !confirm('Favoriten auf die Vorgabe zurücksetzen? Eigene Favoriten gehen dabei verloren; vorher „Sichern“ bewahrt sie.')) return;
   if (t.closest('#fav-reset')) { favs = DEFAULT_FAVS.slice(); store.set('zeichenFavs', null); renderFavs(); markFavs(); say('Favoriten zurückgesetzt'); return; }
   if (t.closest('.close')) { hideDetail(true); return; }
   const theme = t.closest('[data-theme-set]');
@@ -978,8 +981,9 @@ function find(raw) {
     if (hit) named.push(c);
   }
   const rank = c => {
-    const words = fold(nameOf(c)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-    if (words.join(' ') === tokens.join(' ')) return 0;
+    const own = fold(nameOf(c)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (own.join(' ') === tokens.join(' ')) return 0;
+    const words = [...own, ...fold(NICKNAMES[c] || '').split(/\s+/)];
     if (tokens.every(t => words.includes(t))) return 1;
     if (tokens.every(t => words.some(w => w.startsWith(t)))) return 2;
     return 3;
@@ -1260,6 +1264,12 @@ function spy() {
 
 setTheme(store.get('zeichenTheme', 'auto'));
 renderSets();
+// Wide tables scroll sideways on narrow screens: focusable, so the keyboard can scroll them.
+$$('.tablewrap').forEach(wrap => {
+  wrap.tabIndex = 0;
+  wrap.setAttribute('role', 'region');
+  wrap.setAttribute('aria-label', `Tabelle: ${wrap.closest('section')?.querySelector('h2')?.textContent || 'Übersicht'}`);
+});
 markExamples();
 markFavs();
 spy();
@@ -1296,8 +1306,10 @@ function restore(text) {
   let data;
   try { data = JSON.parse(text); } catch (e) { data = null; }
   if (!data || data.format !== 'zeichen') return 'Die Datei ist keine Sicherung von Zeichen.';
+  if (!Array.isArray(data.favourites) && !Array.isArray(data.snippets)) return 'Die Datei enthält keine Favoriten oder Textbausteine.';
   const chars = (Array.isArray(data.favourites) ? data.favourites : [])
-    .filter(c => typeof c === 'string' && c.length && c.length <= 64 && !isFav(c));
+    .filter(c => typeof c === 'string' && c.length <= 64).map(c => c.normalize('NFC'))
+    .filter(c => graphemes(c).length === 1 && !/[\u0000-\u001F\u007F-\u009F]/.test(c) && !isFav(c));
   const have = savedSnippets();
   const snippets = (Array.isArray(data.snippets) ? data.snippets : [])
     .filter(x => x && typeof x.text === 'string' && x.text && x.text.length <= 20000)

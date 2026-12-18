@@ -35,7 +35,7 @@ final class SearchCheck: NSObject, WKNavigationDelegate {
           ['Samsung shocked-face-with-exploding-head', '🤯'], ['👩🏽‍💻', '👩🏽‍💻'],
           ['geschütztes Leerzeichen', String.fromCharCode(160)], ['non-breaking space', String.fromCharCode(160)],
           ['en dash', '–'], ['grinning face with sweat', '😅'], ['Iceland', '🇮🇸'], ['100', '💯'], ['<3', '❤️'], ['Herz', '❤️'], ['+-', '±'], ['U+2013', '–'], ['Winkel', '∠'], ['Halbgeviertstrich', '–'],
-          ['\\\\u2013', '–'], ['0x2013', '–'], ['&#8211;', '–'], ['Alt+0150', '–'], ['zeichen für euro', '€']
+          ['\\\\u2013', '–'], ['0x2013', '–'], ['&#8211;', '–'], ['Alt+0150', '–'], ['zeichen für euro', '€'], ['pfeil links', '←'], ['pfeil rechts', '→']
         ];
         for (const [term, expected] of cases) {
           const found = search(term);
@@ -94,11 +94,11 @@ final class SearchCheck: NSObject, WKNavigationDelegate {
         edit('f-in', 'pow(2,pow(2,3))');
         if (document.querySelectorAll('#f-out .out-value')[1].dataset.copy !== '2^(2³)') throw Error('Verschachtelte Hochzahlen');
         // Arithmetic in the search: set as a formula, with its result; dates stay text.
-        for (const [term, formula, result] of [['2+2+4', '2 + 2 + 4', '8'], ['3-1+4', '3 − 1 + 4', '6']]) {
+        for (const [term, formula, result] of [['2+2+4', '2 + 2 + 4', '8'], ['3-1+4', '3 − 1 + 4', '6'], ['12*7=', '12 ⋅ 7', '84'], ['100 / 8', '100 ÷ 8', '12,5']]) {
           const got = toolSuggestions(term);
           if (got[0]?.[1] !== formula || got[1]?.[1] !== result) throw Error('Rechnung ' + term + ' → ' + JSON.stringify(got));
         }
-        if (toolSuggestions('2026-12-18').length) throw Error('Datum als Rechnung');
+        for (const term of ['2026-12-18', '18/12/2026', '1.2.3+1', 'Sternchen *']) if (toolSuggestions(term).length) throw Error('Keine Rechnung: ' + term);
         const links = [...document.querySelectorAll('nav a')].map(a => a.hash);
         if (links[1] !== '#leerzeichen' || links.includes('#emoji')) throw Error('Inhaltsverzeichnis');
         return cases.length + ' Zeichensuchen, ' + rules.length + ' Regelsuchen, Navigation, Änderungsliste und Formelausgaben per Dateiöffnung geprüft.';

@@ -1,10 +1,10 @@
 // Only cache resources belonging to this Zeichen release. The build stamps the URLs.
 // The cache holds one complete release: the page is stored only at install, together
 // with the scripts it names, so offline always starts a page whose scripts are there.
-const VERSION = '63f9ca74b8';
+const VERSION = '14d82969f5';
 const PREFIX = 'mw-zeichen-';
 const CACHE = PREFIX + VERSION;
-const FILES = ["./", "zeichen.css?v=dc4b7d7fab", "keys.js?v=4030c6cfdf", "search-data.js?v=3a126ae6c9", "zeichen.js?v=19e1bd7d88", "tools.js?v=e23adefb1c", "webfonts/inter-latin.woff2"];
+const FILES = ["./", "zeichen.css?v=dc4b7d7fab", "keys.js?v=4030c6cfdf", "search-data.js?v=3a126ae6c9", "zeichen.js?v=fc0a1a1a50", "tools.js?v=d4038ce766", "webfonts/inter-latin.woff2"];
 const scope = new URL(self.registration.scope);
 const assets = new Map(FILES.map(file => {
   const url = new URL(file, scope);

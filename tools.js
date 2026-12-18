@@ -64,7 +64,8 @@ function improve(text, english) {
   }, 'Typografisches Anführungszeichen oder Apostroph');
   rep(/\.{3}/g, '…', 'Auslassungspunkte');
   rep(/---/g, '—', 'Geviertstrich');
-  rep(/(\d)( - )(?=\d)/g, '$1 − ', 'Minuszeichen zwischen Zahlen', true);
+  if (/[+*×÷=^]|\d\s?\/\s?\d/.test(text) || (text.match(/\d - (?=\d)/g) || []).length > 1) rep(/(\d)( - )(?=\d)/g, '$1 − ', 'Minuszeichen zwischen Zahlen', true);
+  else rep(/(\d)( - )(?=\d)/g, '$1–', 'Halbgeviertstrich für Bereiche (9–17 Uhr)', true);
   rep(/ --? /g, ' – ', 'Gedankenstrich');
   rep(/--/g, '–', 'Halbgeviertstrich');
   rep(/(^|[\s(])-(\d)/gm, '$1−$2', 'Minuszeichen');
@@ -269,7 +270,7 @@ function toLatex(s) {
   const verbatim = [];
   const keep = value => '\u0001' + (verbatim.push(value) - 1) + '\u0001';
   s = calls(s, /\\(?:text|textrm|mbox|operatorname)\s*\{/, (m, inner) => keep(m[0] + inner + '}'), false);
-  s = normalizeFormulaCalls(s).replace(/\*\*/g, '^').replace(/\^([+−-]?\d+[.,]\d+|[+−-]\d+)/g, '^{$1}');
+  s = normalizeFormulaCalls(s).replace(/\*\*/g, '^').replace(/\s*\^\s*/g, '^').replace(/\^([+−-]?\d+[.,]\d+|[+−-]\d+)/g, '^{$1}');
   s = s.replace(/(\d)\s*(°[CF]|[%‰]|[µμuA-Za-zΩ]+(?:\/[A-Za-z]+)?(?:\^?[23]|[²³])?)(?![\p{L}\d])/gu,
     (m, d, u) => isUnit(u) ? d + keep(unitTex(u)) : m);
   s = s.replace(/(\d),(\d)/g, '$1{,}$2').replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1 \\times ')
@@ -288,6 +289,13 @@ function toLatex(s) {
   s = s.replace(/\\mathrm\{\\([A-Za-z]+) ?\}/g, '\\mathrm{$1}');
   s = calls(s, /([\^_])\(/, (m, inner) => `${m[1]}{${inner}}`);
   s = s.replace(/_([A-Za-z0-9]{2,})/g, '_{$1}').replace(/\^(\d{2,})/g, '^{$1}');
+  // a^b^c is a^(b^c): one superscript inside the other, never two in a row.
+  const atom = '(\\{[^{}]*\\}|[+−-]?[A-Za-z0-9.,]+)';
+  const nested = new RegExp(`\\^${atom}\\^${atom}(?!.*\\^)`);
+  for (let m; (m = nested.exec(s));) {
+    const bare = x => x.startsWith('{') ? x.slice(1, -1) : x;
+    s = s.slice(0, m.index) + `^{${bare(m[1])}^{${bare(m[2])}}}` + s.slice(m.index + m[0].length);
+  }
   s = s.replace(/ +/g, ' ').replace(/ ([}^_)])/g, '$1').trim();
   return s.replace(/\u0001(\d+)\u0001/g, (m, n) => verbatim[n] ?? m);
 }
@@ -443,6 +451,11 @@ function parseNumber(s) {
   else if (/^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return Number(s);
 }
+// A whole number with groups of three (narrow space) from five digits on.
+const groupDe = n => {
+  const s = String(Math.abs(n)), sign = n < 0 ? '−' : '';
+  return sign + (s.length > 4 ? s.replace(/\B(?=(\d{3})+$)/g, '\u202F') : s);
+};
 const SUPER_DIGITS = n => String(n).replace(/[-\d]/g, c => SUPER[c]);
 // German number: decimal comma, groups of three with a narrow space from five digits on.
 // digits: significant digits; results of conversions use 7, typed numbers stay exact.
@@ -575,19 +588,28 @@ $('#repl-win').addEventListener('click', () => download('Textersetzungen.ahk',
 // Plain arithmetic: numbers with + − × ÷ ^ and brackets. A hyphen alone counts only
 // with spaces around it, so dates (2026-12-18) and phone numbers stay text.
 const ARITHMETIC = /^\(*[-−]?\d[\d.,]*\)*(?:\s*[-+−*/×÷⋅^]\s*\(*[-−]?\d[\d.,]*\)*)+$/;
+// "/" alone is a fraction or a date (1/2, 18/12) unless spaced or with a long operand (100/7).
+// A lone "a - b" is a range (9 - 17); with a second operator or a real minus it is arithmetic.
 function isArithmetic(q) {
-  return ARITHMETIC.test(q) && (/[+*×÷⋅^]/.test(q) || /\s[-−]\s/.test(q));
+  if (!ARITHMETIC.test(q)) return false;
+  const slashes = (q.match(/\//g) || []).length;
+  return /[+*×÷⋅^−]/.test(q) || (q.match(/\s-\s/g) || []).length > 1
+    || /\s\/\s/.test(q) || (slashes === 1 && /\d{3,}|[.,]\d/.test(q));
 }
 // Computes such an expression without eval; null when it cannot (division by zero).
 function calculate(q) {
   const tokens = q.replace(/\s+/g, '').match(/\d[\d.,]*|[-+−*/×÷⋅^()]/g) || [];
+  // One reading of "." for the whole expression: a point with one or two decimals
+  // anywhere (1.2+1.234) makes every point a decimal point.
+  const decimalPoint = tokens.some(t => /^\d+\.(?:\d{1,2}|\d{4,})$/.test(t));
+  const parse = t => decimalPoint && !t.includes(',') ? Number(t) : parseNumber(t);
   let i = 0;
   const peek = () => tokens[i], next = () => tokens[i++];
   const primary = () => {
     const t = next();
     if (t === '(') { const v = sum(); if (next() !== ')') throw Error(); return v; }
     if (t === '-' || t === '−') return -power();
-    const v = parseNumber(t ?? '');
+    const v = parse(t ?? '');
     if (!Number.isFinite(v)) throw Error();
     return v;
   };
@@ -616,18 +638,16 @@ function toolSuggestions(query, styles = false) {
   const q = query.trim();
   if (!q) return [];
   const out = [];
-  // Arithmetic (2+2+4, 3-1+4, 2 × (3 + 4)): set properly, with the result.
-  if (isArithmetic(q)) {
-    const tex = toLatex(q.replace(/[/÷]/g, ' ÷ '));
+  // Arithmetic (2+2+4, 3-1+4, 2 × (3 + 4), 12*7=): set properly, with the result.
+  // Only what can be computed; a version number (1.2.3+1) stays with the search.
+  const sum = q.replace(/\s*=\s*$/, '');
+  const value = isArithmetic(sum) ? calculate(sum) : null;
+  if (value !== null) {
+    const tex = toLatex(sum.replace(/[/÷]/g, ' ÷ '));
     const set = fromLatex(tex, 'text', true);
-    const value = calculate(q);
-    out.push(['Formel', set]);
-    if (value !== null) {
-      const result = formatDe(value, 12);
-      out.push(['Ergebnis', result], ['Formel mit Ergebnis', `${set} = ${result}`]);
-    }
-    out.push(['Formel als LaTeX', tex]);
-    return out;
+    // Whole numbers are written out as long as they are exact (2^40 = 1 099 511 627 776).
+    const result = Number.isSafeInteger(value) ? groupDe(value) : formatDe(value, 12);
+    return [['Formel', set], ['Ergebnis', result], ['Formel mit Ergebnis', `${set} = ${result}`], ['Formel als LaTeX', tex]];
   }
   // Conversion: "10 cm in m", "5 in", "20 °C in °F". Plain numbers stay with the code search.
   // Hex code points such as 205f or 200b stay with the character search.
@@ -640,7 +660,7 @@ function toolSuggestions(query, styles = false) {
   const words = q.split(/\s+/).length;
   // "_" is an index only before a brace, a digit or a single letter (x_1, v_0, x_a);
   // emoji shortcodes and snake_case words (:thumbs_up:, heart_eyes) are no formulas.
-  const formula = (/[=^*√∛∜]|<=|>=|!=|\b(?:Math\.)?(?:sqrt|sqr|wurzel|cbrt|abs|pow|potenz|frac)\s*\(|\\[a-z]+/i.test(q) || /_(?:\{|\d|[a-z](?![a-z]))/i.test(q))
+  const formula = (/[\w)}\]]\s*(?:[=^*]|<=|>=|!=)\s*[\w(\\{+−-]|[√∛∜]|\b(?:Math\.)?(?:sqrt|sqr|wurzel|cbrt|abs|pow|potenz|frac)\s*\(|\\[a-z]+/i.test(q) || /_(?:\{|\d|[a-z](?![a-z]))/i.test(q))
     && /[a-z0-9]/i.test(q) && !/^:[\w+-]+:$/.test(q);
   if (formula) {
     const tex = toLatex(q);
