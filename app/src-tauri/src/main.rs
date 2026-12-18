@@ -154,12 +154,13 @@ fn preset(id: &str) -> Option<Chosen> {
     })
 }
 
-/// An own combination needs ⌃, ⌥ or ⌘ (Ctrl, Alt or Win): Shift alone would
-/// take a character away from typing.
+/// An own combination needs two modifiers, one of them ⌃, ⌥ or ⌘ (Ctrl, Alt or Win):
+/// a single one would take ⌘V, Strg+C or a typed character (⌥L for @) from every app.
 fn custom(accel: &str, label: &str) -> Option<Chosen> {
     let shortcut: Shortcut = accel.parse().ok()?;
     let label: String = label.trim().chars().take(40).collect();
-    shortcut.mods.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SUPER).then(|| Chosen {
+    let mods = shortcut.mods;
+    (mods.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SUPER) && mods.bits().count_ones() >= 2).then(|| Chosen {
         id: "custom".into(),
         accel: accel.to_string(),
         label: if label.is_empty() { accel.to_string() } else { label },
@@ -182,17 +183,18 @@ fn use_shortcut(app: &AppHandle, next: Chosen) -> Result<String, String> {
     let _ = shortcuts.unregister_all();
     let register = |c: &Chosen| shortcuts.register(c.accel.as_str()).is_ok();
     if register(&next) {
-        set_current(app, Some(next.clone()));
+        set_current(app, Some(next.clone()), true);
         return Ok(next.label);
     }
     let previous = app.state::<Current>().0.lock().unwrap().clone();
     let fallback = previous.filter(|c| c.accel != next.accel && register(c)).or_else(|| preset("z").filter(|z| register(z)));
-    set_current(app, fallback);
+    // Not saved: at the next start the chosen one is tried again (another app may have taken it only for now).
+    set_current(app, fallback, false);
     Err(format!("{} ist schon belegt, vom System oder einer anderen App.", next.label))
 }
 
-/// Keeps the shortcut in use, shows it in the menu and saves it.
-fn set_current(app: &AppHandle, chosen: Option<Chosen>) {
+/// Keeps the shortcut in use, shows it in the menu and, if `save`, in tastenkombination.txt.
+fn set_current(app: &AppHandle, chosen: Option<Chosen>, save: bool) {
     if let Some(items) = app.try_state::<Items>() {
         let label = chosen.as_ref().map_or("nicht verfügbar".to_string(), |c| c.label.clone());
         let _ = items.open.set_text(format!("Zeichen öffnen ({label})"));
@@ -203,7 +205,7 @@ fn set_current(app: &AppHandle, chosen: Option<Chosen>) {
         let _ = items.custom.set_checked(id == "custom");
         let _ = items.custom.set_text(if id == "custom" { format!("Eigene: {label}") } else { "Eigene …".to_string() });
     }
-    if let Some(c) = &chosen {
+    if let Some(c) = chosen.as_ref().filter(|_| save) {
         let value = if c.id == "custom" { format!("custom\t{}\t{}", c.accel, c.label) } else { c.id.clone() };
         write_setting(app, "tastenkombination.txt", &value);
     }
@@ -284,9 +286,21 @@ fn show_panel(app: &AppHandle, event: &str) {
     let _ = window(app).emit(event, ());
 }
 
+/// Registers the shortcut in use again if a recording in the settings paused it.
+fn resume_shortcut(app: &AppHandle) {
+    let current = app.state::<Current>().0.lock().unwrap().clone();
+    if let Some(c) = current {
+        let shortcuts = app.global_shortcut();
+        if !shortcuts.is_registered(c.accel.as_str()) {
+            let _ = shortcuts.register(c.accel.as_str());
+        }
+    }
+}
+
 /// Hides the window and gives the focus back to the app that was active.
 fn close(app: &AppHandle) {
     let _ = window(app).hide();
+    resume_shortcut(app);
     platform::restore(app, &app.state::<Target>().0.lock().unwrap());
 }
 
@@ -456,7 +470,7 @@ fn settings(app: AppHandle) -> serde_json::Value {
 fn set_shortcut(app: AppHandle, id: String, accel: Option<String>, label: Option<String>) -> Result<String, String> {
     let next = if id == "custom" {
         custom(accel.as_deref().unwrap_or_default(), label.as_deref().unwrap_or_default())
-            .ok_or_else(|| "Die Kombination braucht ⌃, ⌥ oder ⌘ bzw. Strg, Alt oder Win.".to_string())?
+            .ok_or_else(|| "Die Kombination braucht zwei Sondertasten, darunter ⌃, ⌥ oder ⌘ bzw. Strg, Alt oder Win.".to_string())?
     } else {
         preset(&id).ok_or_else(|| "Unbekannte Tastenkombination.".to_string())?
     };
@@ -494,7 +508,7 @@ fn set_autostart(app: AppHandle, on: bool) -> bool {
 
 /// Saves favourites and snippets as a file in Downloads; the answer is its path.
 #[tauri::command]
-fn export_data(app: AppHandle, name: String, json: String) -> Result<String, String> {
+async fn export_data(app: AppHandle, name: String, json: String) -> Result<String, String> {
     let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c)).collect();
     if !name.ends_with(".json") || name.starts_with('.') {
         return Err("Ungültiger Dateiname.".into());
@@ -611,7 +625,7 @@ fn main() {
                         show_panel(app, "settings");
                         // The menu ticks the item itself; the panel decides.
                         let current = app.state::<Current>().0.lock().unwrap().clone();
-                        set_current(app, current);
+                        set_current(app, current, false);
                     }
                     "quit" => app.exit(0),
                     "autostart" => {
@@ -658,6 +672,7 @@ fn main() {
                     WindowEvent::Focused(false) => {
                         if !handle.state::<KeepOpen>().0.load(Ordering::Relaxed) {
                             let _ = window(&handle).hide();
+                            resume_shortcut(&handle);
                         }
                     }
                     WindowEvent::Resized(size) => {

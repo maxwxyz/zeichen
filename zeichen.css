@@ -406,7 +406,8 @@ a.pill { color: var(--accent); text-decoration: none; }
    The desktop app shows only the search, the favourites and the results in a
    small window; everything else stays on the website. */
 .app body { padding-bottom: 0; }
-.app .skip, .app aside, .app .masthead, .app .theme, .app .detail, .app .toast,
+.app .toast { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app .skip, .app aside, .app .masthead, .app .theme, .app .detail,
 .app main > :not(#results):not(#favoriten):not(#search-status):not(#perm-banner):not(#collect),
 .app #favoriten .lead, .app #favoriten .toolbar,
 .app .rule-filter, .app #results > .note, .app #results .hits, .app #results .rhead:has(+ .hits) { display: none !important; }

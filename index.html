@@ -11,7 +11,7 @@
 try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.getItem('docsTheme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1d1f'/%3E%3Ctext x='16' y='24' font-size='22' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3E%E2%80%9E%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="webfonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="zeichen.css?v=dc4b7d7fab">
+<link rel="stylesheet" href="zeichen.css?v=88dc717a8f">
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
@@ -79,7 +79,7 @@ try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.ge
 <noscript><p class="note">Die Schreibregeln kannst du direkt lesen. Für Suche, Kopieren und Werkzeuge aktiviere JavaScript.</p></noscript>
 <div class="hidden-label" id="search-status" role="status"></div>
 <div class="app-only notice page-notice" id="perm-banner" hidden><b>Einfügen braucht eine Freigabe.</b> Erlaube „Zeichen“ unter Datenschutz &amp; Sicherheit → Bedienungshilfen. Bis dahin wird nur kopiert. <button type="button" class="pill" id="perm-open">Einstellungen öffnen</button></div>
-<div class="app-only collect" id="collect" hidden><span class="collect-label">Gesammelt</span><b id="collect-text"></b><button type="button" class="pill" id="collect-take">Einfügen</button><button type="button" class="pill" id="collect-clear">Leeren</button></div>
+<div class="app-only collect" id="collect" hidden><span class="collect-label">Gesammelt</span><b id="collect-text" aria-live="polite"></b><button type="button" class="pill" id="collect-take">Einfügen</button><button type="button" class="pill" id="collect-clear">Leeren</button></div>
 <section class="block" id="results" aria-labelledby="results-heading">
   <h2 id="results-heading" class="hidden-label">Suchergebnisse</h2>
   <label class="rule-filter"><input type="checkbox" id="rules-only"> Nur Regeln anzeigen</label>
@@ -123,9 +123,9 @@ try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.ge
   <div class="app-only panel" id="welcome" hidden>
     <h3>So funktioniert Zeichen</h3>
     <ul class="steps">
-      <li><kbd data-key-open>⌃⌥Z</kbd> öffnet dieses Fenster an der Schreibmarke, in jeder App.</li>
-      <li>Suchen, mit den Pfeiltasten wählen, <kbd>↵</kbd> fügt ein.</li>
-      <li><kbd><span data-key-mod>⌘</span>1</kbd> bis <kbd><span data-key-mod>⌘</span>9</kbd> nimmt direkt einen der ersten neun Treffer oder Favoriten. Gedrückt gehalten zeigt <kbd data-key-mod>⌘</kbd> die Nummern.</li>
+      <li><kbd data-key-open>⌃⌥Z</kbd> öffnet dieses Fenster <span data-where>an der Schreibmarke</span>, in jeder App.</li>
+      <li>Suchen, mit den Pfeiltasten wählen, <kbd>↵</kbd> <span data-enter>fügt ein</span>.</li>
+      <li><kbd><span data-key-mod>⌘</span>1</kbd> bis <kbd><span data-key-mod>⌘</span>9</kbd> nimmt direkt einen der ersten neun Treffer oder Favoriten. Gedrückt gehalten zeigt <kbd data-key-hold>⌘</kbd> die Nummern.</li>
       <li><kbd>⇧↵</kbd> oder Umschalt-Klick sammelt mehrere Zeichen; <kbd>↵</kbd> fügt alle zusammen ein.</li>
       <li>Rechtsklick oder <kbd><span data-key-mod>⌘</span>D</kbd> setzt einen Favoriten.</li>
       <li>Einstellungen und Textbausteine öffnet auch das Symbol <span data-tray-place>in der Menüleiste</span>.</li>
@@ -676,7 +676,7 @@ Weber, C. (2021). <i>Titel des Buches</i>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="keys.js?v=4030c6cfdf"></script>
-<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=fc0a1a1a50"></script>
+<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=f14e374bb8"></script>
 <script src="tools.js?v=d4038ce766"></script>
 </body>
 </html>

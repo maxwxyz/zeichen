@@ -35,7 +35,7 @@ final class SearchCheck: NSObject, WKNavigationDelegate {
           ['Samsung shocked-face-with-exploding-head', '🤯'], ['👩🏽‍💻', '👩🏽‍💻'],
           ['geschütztes Leerzeichen', String.fromCharCode(160)], ['non-breaking space', String.fromCharCode(160)],
           ['en dash', '–'], ['grinning face with sweat', '😅'], ['Iceland', '🇮🇸'], ['100', '💯'], ['<3', '❤️'], ['Herz', '❤️'], ['+-', '±'], ['U+2013', '–'], ['Winkel', '∠'], ['Halbgeviertstrich', '–'],
-          ['\\\\u2013', '–'], ['0x2013', '–'], ['&#8211;', '–'], ['Alt+0150', '–'], ['zeichen für euro', '€'], ['pfeil links', '←'], ['pfeil rechts', '→']
+          ['\\\\u2013', '–'], ['0x2013', '–'], ['&#8211;', '–'], ['Alt+0150', '–'], ['zeichen für euro', '€'], ['pfeil links', '←'], ['pfeil rechts', '→'], ['alpha', 'α'], ['Omega', 'ω']
         ];
         for (const [term, expected] of cases) {
           const found = search(term);

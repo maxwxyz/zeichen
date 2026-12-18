@@ -34,7 +34,7 @@ Weitere Vorschläge erscheinen beim Tippen: `datum`, `uhrzeit` und `jetzt` (im F
 
 Der Knopf „Einstellungen“ im Fenster und „Einstellungen …“ im Menü öffnen:
 
-- **Fenster öffnen mit:** eine der festen Kombinationen oder **Eigene aufnehmen**: die nächste Taste mit ⌃, ⌥ oder ⌘ (Strg, Alt oder Win) wird die neue Kombination. Erlaubt sind Buchstaben, Ziffern, F1–F12, Leertaste, Punkt und Komma. Ist sie schon belegt, bleibt die bisherige, und die App sagt es. Gespeichert in `tastenkombination.txt`.
+- **Fenster öffnen mit:** eine der festen Kombinationen oder **Eigene aufnehmen**: die nächste Taste mit zwei Sondertasten, darunter ⌃, ⌥ oder ⌘ (Strg, Alt oder Win), wird die neue Kombination. Kombinationen, die ein Zeichen tippen (⌥ allein auf dem Mac, AltGr unter Windows), lehnt die App ab, damit z. B. @ und € tippbar bleiben. Erlaubt sind Buchstaben, Ziffern, F1–F12, Leertaste, Punkt und Komma. Ist sie schon belegt, bleibt die bisherige, und die App sagt es. Gespeichert in `tastenkombination.txt`.
 - **Emoji-Hautton** für Emoji in der Suche
 - **Symbol in der Menüleiste** bzw. im Infobereich: Kontur oder farbig
 - **Beim Anmelden starten**
@@ -48,7 +48,7 @@ Das Symbol in der Menüleiste bzw. im Infobereich öffnet ein Menü:
 - **Zeichen öffnen** mit der aktuellen Tastenkombination
 - **Textbausteine bearbeiten …**
 - **Einstellungen …**
-- **Tastenkombination:** ⌃⌥ bzw. Strg+Alt mit Z (Standard), G, Punkt oder Leertaste, oder **Eigene …** (öffnet die Einstellungen). Die Wahl bleibt gespeichert (`tastenkombination.txt` im Einstellungsordner der App). Ist eine Kombination schon belegt, nimmt die App wieder Z. Auf dem Mac schaltet ⌃⌥ Leertaste bei mehreren Eingabequellen auch die Tastatur um.
+- **Tastenkombination:** ⌃⌥ bzw. Strg+Alt mit Z (Standard), G, Punkt oder Leertaste, oder **Eigene …** (öffnet die Einstellungen). Die Wahl bleibt gespeichert (`tastenkombination.txt` im Einstellungsordner der App). Ist eine Kombination schon belegt, bleibt die bisherige (beim Start ersatzweise Z, ohne die gespeicherte Wahl zu überschreiben). Auf dem Mac schaltet ⌃⌥ Leertaste bei mehreren Eingabequellen auch die Tastatur um.
 - **Symbol in der Menüleiste bzw. im Infobereich:** „Kontur“ (Standard) oder „Farbig“. Die Kontur passt sich an: auf dem Mac färbt das System sie wie seine eigenen Symbole, unter Windows richtet sie sich nach der Farbe der Taskleiste, unter Linux nach dem hellen oder dunklen Stil des Desktops. Gespeichert in `symbol.txt`.
 - **Beim Anmelden starten:** trägt die App beim System ein (macOS: Startobjekt unter `~/Library/LaunchAgents`, Windows: Autostart in der Registry, Linux: Eintrag unter `~/.config/autostart`).
 - **Verwendete Bibliotheken** mit Lizenz, je mit Link auf die Seite der Bibliothek, und **© Max Wilfinger** mit dem Jahr des Builds
