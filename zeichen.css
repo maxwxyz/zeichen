@@ -407,7 +407,7 @@ a.pill { color: var(--accent); text-decoration: none; }
    small window; everything else stays on the website. */
 .app body { padding-bottom: 0; }
 .app .skip, .app aside, .app .masthead, .app .theme, .app .detail, .app .toast,
-.app main > :not(#results):not(#favoriten):not(#search-status):not(#perm-banner),
+.app main > :not(#results):not(#favoriten):not(#search-status):not(#perm-banner):not(#collect),
 .app #favoriten .lead, .app #favoriten .toolbar,
 .app .rule-filter, .app #results > .note, .app #results .hits, .app #results .rhead:has(+ .hits) { display: none !important; }
 .app .top { position: sticky; top: 0; height: auto; -webkit-app-region: drag; }
@@ -434,8 +434,35 @@ a.pill { color: var(--accent); text-decoration: none; }
 /* The editing buttons come first, above the favourites, so they need no scrolling. */
 .app #favoriten > .app-tools { margin: 0 0 12px; }
 .app .app-only.app-tools:not([hidden]) { display: flex; }
-.app.snip-editing #favtiles, .app.snip-editing #frequent-block, .app.snip-editing #favoriten > h2,
-.app.snip-editing #favoriten > .app-tools { display: none !important; }
+.app.panel-open #favtiles, .app.panel-open #frequent-block, .app.panel-open #lately-block, .app.panel-open #favoriten > h2,
+.app.panel-open #favoriten > .app-tools, .app.fav-editing #lately-block { display: none !important; }
+.app #lately-block h3 { margin-top: 0; }
+.app #lately-block + h2 { margin-top: 16px; }
+/* Settings and short guide */
+.app .panel h3 { margin-top: 0 !important; }
+.app .set-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.app .set-row:first-of-type { border-top: 0; }
+.app .set-row > label:not(.check), .app .set-label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.app .set-control { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.app .set-control select { width: auto; min-width: 9rem; max-width: 100%; color: var(--fg); background: var(--bg-alt); border: 1px solid var(--line); border-radius: 999px; padding: 5px 8px; font: 400 14px var(--font); }
+.app .set-row .note { margin: 6px 0 0; overflow-wrap: anywhere; }
+.app .set-control .tone { display: flex; align-items: center; gap: 8px; }
+.app .check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.app .steps { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; }
+.app .steps kbd, .app .collect kbd { font: inherit; font-size: 12px; padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg-alt); white-space: nowrap; }
+/* Collected characters waiting to be inserted together */
+.app .collect:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px; margin-bottom: 12px;
+    border: 1px solid var(--accent); border-radius: var(--radius); background: var(--tint); }
+.app .collect b { flex: 1; min-width: 4rem; font-family: var(--glyph); font-size: 20px; font-weight: 400; overflow-wrap: anywhere; }
+.app .collect-label { font-size: 13px; color: var(--muted); }
+/* Holding ⌘ / Strg numbers the quick keys */
+.app .chip, .app .snip { position: relative; }
+.app.show-n [data-n]::before { content: attr(data-n); position: absolute; top: 3px; left: 4px; z-index: 1; min-width: 15px; height: 15px; padding: 0 3px;
+    border-radius: 8px; background: var(--accent); color: #fff; font: 600 10px/15px var(--font); text-align: center; }
+/* Copy-only: where the text went, shown briefly before the window closes */
+.app-flash { display: none; }
+.app .app-flash:not([hidden]) { display: block; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20;
+    padding: 10px 16px; border-radius: 999px; background: var(--heading); color: var(--bg); font-size: 14px; font-weight: 600; white-space: nowrap; }
 /* Shortcut and delete side by side, the text on its own full-width row, so the row
    fits the narrowest window at any system text size. */
 .snippet-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }

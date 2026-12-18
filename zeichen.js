@@ -371,8 +371,14 @@ function renderRecent() {
   const counts = savedCounts(), recent = savedChars('zeichenRecent');
   const list = recent.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0)).slice(0, 18);
   $('#recent').innerHTML = list.length ? list.map(chipHTML).join('') : '<p class="note">Noch nichts kopiert</p>';
-  const frequent = $('#frequent');
-  if (frequent) frequent.innerHTML = list.length ? list.map(chipHTML).join('') : '<p class="note">Erscheint, sobald du Zeichen einfügst.</p>';
+  // App: the last nine in order of use on top, the most used of the rest below.
+  const lately = recent.slice(0, 9), frequent = $('#frequent');
+  if (!frequent) return;
+  $('#lately').innerHTML = lately.map(chipHTML).join('');
+  $('#lately-block').hidden = !lately.length;
+  const rest = list.filter(c => !lately.includes(c));
+  frequent.innerHTML = rest.map(chipHTML).join('') || (recent.length ? '' : '<p class="note">Erscheint, sobald du Zeichen einfügst.</p>');
+  $('#frequent-block').hidden = recent.length > 0 && !rest.length;
 }
 function markFavs() { $$('[data-c]').forEach(el => el.classList.toggle('fav', isFav(el.dataset.c) && !el.closest('#favtiles, .ex'))); }
 
@@ -502,10 +508,10 @@ function recordCopy(c) {
   store.set('zeichenCounts', counts);
   renderRecent();
 }
-async function copyChar(el) {
+let appTake = null;  // set in app mode: inserts, copies or collects
+async function copyChar(el, collect = false) {
   const c = el.dataset.c;
-  // The history counts only what was inserted or copied.
-  if (appPick) { appPick(c).then(status => { if (status !== 'failed') recordCopy(c); }); return; }
+  if (appTake) { appTake(c, collect, true); return; }
   const ok = await writeClipboard(c);
   if (!ok) { say('Kopieren nicht möglich'); showDetail(c, el); return; }
   el.classList.add('copied');
@@ -567,7 +573,7 @@ document.addEventListener('change', e => {
   const inResults = !!e.target.closest('#results');
   preferredTone = Number(e.target.value);
   store.set('zeichenEmojiTone', preferredTone);
-  $('[data-tone-control] select').value = String(preferredTone);
+  $$('[data-tone]').forEach(select => { select.value = String(preferredTone); });
   renderEmojiSet();
   emojiLimit = EMOJI_PAGE;
   runSearch();
@@ -600,6 +606,8 @@ document.addEventListener('click', async e => {
     say(ok ? 'Liste kopiert' : 'Kopieren nicht möglich');
     return;
   }
+  if (t.closest('[data-export]')) { saveData(); return; }
+  if (t.closest('[data-import]')) { appCall('keep_open', { on: true }); $('#import-file').click(); return; }
   if (t.closest('#fav-reset')) { favs = DEFAULT_FAVS.slice(); store.set('zeichenFavs', null); renderFavs(); markFavs(); say('Favoriten zurückgesetzt'); return; }
   if (t.closest('.close')) { hideDetail(true); return; }
   const theme = t.closest('[data-theme-set]');
@@ -649,13 +657,13 @@ document.addEventListener('click', async e => {
     const live = snip.dataset.live && textSnippets(liveTokens).find(([label]) => label === snip.dataset.live);
     const text = live ? live[1] : snip.dataset.text;
     if (live) snip.querySelector('b').textContent = text;
-    if (appPick) { appPick(text); return; }
+    if (appTake) { appTake(text, e.shiftKey, false); return; }
     say(await writeClipboard(text) ? `${text} kopiert` : 'Kopieren nicht möglich');
     return;
   }
   const ch = t.closest('[data-c]');
   if (ch) {
-    await copyChar(ch);
+    await copyChar(ch, e.shiftKey);
     if (e.detail === 0 && document.activeElement === ch) $('.star').focus({ preventScroll: true });
   }
 });
@@ -1150,7 +1158,7 @@ input.addEventListener('keydown', e => {
   }
   if (e.key === 'Enter' && trim(input.value) && !e.isComposing) {
     const chosen = $('#results .active') || $(appPick ? '#results [data-text], #results [data-c]' : '#results [data-text], #results [data-c], #results [data-go]');
-    if (chosen) chosen.click();
+    if (chosen) chosen.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: e.shiftKey }));
   }
 });
 document.addEventListener('keydown', e => {
@@ -1262,7 +1270,69 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline copy is optional */ });
 }
 
+// ===================== Backup =====================
+
+// Favourites and snippets as a file: to move to another computer, or between browser and app.
+function backup() {
+  return JSON.stringify({ format: 'zeichen', version: 1, favourites: favs, snippets: savedSnippets() }, null, 2);
+}
+function dataNote(text) {
+  const note = $('#set-data-note');
+  if (appPick && note) note.textContent = text; else say(text);
+}
+async function saveData() {
+  const name = `Zeichen-Daten-${new Date().toISOString().slice(0, 10)}.json`;
+  if (appPick) {
+    appCall('export_data', { name, json: backup() }).then(path => dataNote(`Gesichert: ${path}`), error => dataNote(String(error)));
+    return;
+  }
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([backup()], { type: 'application/json' })), download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  say('Gesichert');
+}
+// Adds what is missing; nothing that is there is changed or removed.
+function restore(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { data = null; }
+  if (!data || data.format !== 'zeichen') return 'Die Datei ist keine Sicherung von Zeichen.';
+  const chars = (Array.isArray(data.favourites) ? data.favourites : [])
+    .filter(c => typeof c === 'string' && c.length && c.length <= 64 && !isFav(c));
+  const have = savedSnippets();
+  const snippets = (Array.isArray(data.snippets) ? data.snippets : [])
+    .filter(x => x && typeof x.text === 'string' && x.text && x.text.length <= 20000)
+    .map(x => ({ key: typeof x.key === 'string' ? x.key.slice(0, 200) : '', text: x.text }))
+    .filter((x, i, list) => !have.some(h => h.key === x.key && h.text === x.text) && list.findIndex(y => y.key === x.key && y.text === x.text) === i);
+  const added = [...new Set(chars)];
+  if (added.length) saveFavs([...favs, ...added]);
+  if (snippets.length) store.set('zeichenSnippets', [...have, ...snippets]);
+  return `${added.length} ${added.length === 1 ? 'Favorit' : 'Favoriten'} und ${snippets.length} ${snippets.length === 1 ? 'Textbaustein' : 'Textbausteine'} übernommen.`;
+}
+$('#import-file').addEventListener('change', async e => {
+  appCall('keep_open', { on: false });
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  dataNote(file.size > 2e6 ? 'Die Datei ist zu groß für eine Sicherung.' : restore(await file.text()));
+});
+window.addEventListener('focus', () => appCall('keep_open', { on: false }));
+
 // ===================== App mode =====================
+
+// Panels in the app window: snippet editor, settings, short guide. One at a time.
+const PANELS = ['snippet-editor', 'settings', 'welcome'];
+const openPanel = () => PANELS.find(id => $('#' + id) && !$('#' + id).hidden) || null;
+function showPanel(id) {
+  PANELS.forEach(p => { if ($('#' + p)) $('#' + p).hidden = p !== id; });
+  document.documentElement.classList.toggle('panel-open', !!id);
+  if (!id) input.focus();
+}
+const MOD = SYSTEM === 'mac' ? '⌘' : 'Strg+';
+let collected = [];  // [text, isCharacter] waiting to be inserted together
+// The first nine results while searching, otherwise the first nine favourites.
+const quickItems = () => $$(document.body.classList.contains('searching') ? '#results [data-text], #results [data-c]' : '#favtiles [data-c]')
+  .filter(el => el.offsetParent).slice(0, 9);
+const take = (el, collect) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: collect }));
 
 if (appPick) {
   input.placeholder = 'Zeichen, Emoji, Datum, Formel …';
@@ -1271,13 +1341,27 @@ if (appPick) {
     if (e.key === 'Escape' && !e.isComposing) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!$('#snippet-editor').hidden) openSnippetEditor(false);
+      if (openPanel()) showPanel(null);
+      else if (collected.length) { collected = []; renderCollect(); }
       else if (trim(input.value)) { clearSearch(); input.focus(); } else appCall('hide');
+      return;
+    }
+    // ⌘1–9 / Strg+1–9 takes one of the first nine results or favourites directly.
+    const digit = /^Digit([1-9])$/.exec(e.code);
+    if (digit && (SYSTEM === 'mac' ? e.metaKey : e.ctrlKey) && !e.altKey) {
+      const el = quickItems()[digit[1] - 1];
+      if (el) { e.preventDefault(); take(el, e.shiftKey); }
+      return;
+    }
+    // Shift+Enter on a selected item collects it.
+    if (e.key === 'Enter' && e.shiftKey && document.activeElement?.closest?.('[data-c], [data-text]')) {
+      e.preventDefault();
+      take(document.activeElement.closest('[data-c], [data-text]'), true);
       return;
     }
     if (!/^Arrow(Up|Down|Left|Right)$/.test(e.key) || document.activeElement === input && e.key !== 'ArrowDown') return;
     if (document.activeElement !== input && /^(SELECT|TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) return;
-    const items = $$(document.body.classList.contains('searching') ? '#results [data-text], #results [data-c]' : '#favtiles [data-c]')
+    const items = $$(document.body.classList.contains('searching') ? '#results [data-text], #results [data-c]' : '#lately [data-c], #favtiles [data-c], #frequent [data-c]')
       .filter(el => el.offsetParent);
     if (!items.length) return;
     e.preventDefault();
@@ -1300,8 +1384,10 @@ if (appPick) {
   let takeMode = 'insert';
   window.__TAURI__.event.listen('shown', event => {
     // A fresh start: no editor stays open across closing (a click would remove a favourite).
-    openSnippetEditor(false);
+    if (!welcomePending) showPanel(null);
     setFavEditing(false);
+    collected = [];
+    renderCollect();
     toTop();
     const payload = event.payload && typeof event.payload === 'object' ? event.payload : { selection: event.payload };
     takeMode = payload.mode === 'copy' ? 'copy' : 'insert';
@@ -1315,6 +1401,7 @@ if (appPick) {
     describe();
   });
   window.__TAURI__.event.listen('edit-snippets', () => openSnippetEditor(true));
+  window.__TAURI__.event.listen('settings', () => openSettings());
   // Without the macOS Accessibility permission the app can only copy; say so.
   const checkPermission = () => appCall('permission').then(ok => { $('#perm-banner').hidden = ok !== false; describe(); });
   window.__TAURI__.event.listen('shown', checkPermission);
@@ -1350,8 +1437,8 @@ if (appPick) {
   const slot = foot.querySelector('.foot-item'), keys = foot.querySelector('.foot-keys');
   // Only the keys that do something right now, named after what they do.
   function describe() {
-    const editor = !$('#snippet-editor').hidden;
-    const focused = document.activeElement?.closest?.('#results [data-c], #results [data-text], #favtiles [data-c], #frequent [data-c]');
+    const editor = !!openPanel();
+    const focused = document.activeElement?.closest?.('#results [data-c], #results [data-text], #lately [data-c], #favtiles [data-c], #frequent [data-c]');
     const el = editor ? null : focused || (document.body.classList.contains('searching') ? $('#results .active') : null);
     const copyOnly = takeMode === 'copy' || !$('#perm-banner').hidden;
     if (!el?.isConnected) slot.innerHTML = copyOnly ? '<span class="foot-name">Enter kopiert nur</span>' : '';
@@ -1364,11 +1451,12 @@ if (appPick) {
     }
     const fav = document.documentElement.classList.contains('fav-editing') && focused?.closest('#favtiles');
     const list = [];
-    if (!editor && !el && document.activeElement === input) list.push(['↓', 'Wählen']);
-    if (el && !fav) list.push(['↵', copyOnly ? 'Kopieren' : 'Einfügen']);
+    if (!editor && !el && document.activeElement === input) list.push(['↓', 'Wählen', 'foot-move']);
+    if (!editor && !document.documentElement.classList.contains('fav-editing') && quickItems().length) list.push([MOD + '1–9', 'Direkt', 'foot-move']);
+    if (el && !fav) list.push(['↵', collected.length ? (copyOnly ? 'Alle kopieren' : 'Alle einfügen') : copyOnly ? 'Kopieren' : 'Einfügen']);
     if (fav) list.push(['↵', 'Entfernen']);
-    list.push(['esc', editor ? 'Fertig' : trim(input.value) ? 'Leeren' : 'Schließen']);
-    keys.innerHTML = list.map(([k, label], i) => `<span${i === 0 && list.length > 2 ? ' class="foot-move"' : ''}><kbd>${k}</kbd> ${label}</span>`).join('');
+    list.push(['esc', editor ? 'Fertig' : collected.length ? 'Sammlung leeren' : trim(input.value) ? 'Leeren' : 'Schließen']);
+    keys.innerHTML = list.map(([k, label, cls]) => `<span${cls ? ` class="${cls}"` : ''}><kbd>${k}</kbd> ${label}</span>`).join('');
   }
   const later = () => requestAnimationFrame(describe);
   document.addEventListener('focusin', later);
@@ -1377,7 +1465,148 @@ if (appPick) {
   input.addEventListener('input', later);
   new MutationObserver(later).observe($('#results'), { childList: true, subtree: true });
   new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   document.body.append(foot);
+
+  // Collecting: Shift+Enter or Shift+click adds to the collection, Enter inserts all of it.
+  function renderCollect() {
+    $('#collect').hidden = !collected.length;
+    $('#collect-text').textContent = collected.map(([text]) => text).join('');
+    later();
+  }
+  appTake = (text, collect, isChar) => {
+    if (collect) {
+      collected.push([text, isChar]);
+      renderCollect();
+      return;
+    }
+    const parts = text ? [...collected, [text, isChar]] : collected;
+    collected = [];
+    renderCollect();
+    if (!parts.length) return;
+    const all = parts.map(([t]) => t).join('');
+    // The history counts only what was inserted or copied.
+    const done = status => { if (status !== 'failed') parts.forEach(([t, char]) => { if (char) recordCopy(t); }); };
+    if (takeMode === 'copy' || !$('#perm-banner').hidden) {
+      // Nothing is typed: say where the text went before the window closes.
+      flash.textContent = `Kopiert – mit ${MOD}V einfügen`;
+      flash.hidden = false;
+      setTimeout(() => { flash.hidden = true; appPick(all).then(done); }, 700);
+    } else appPick(all).then(done);
+  };
+  const flash = Object.assign(document.createElement('div'), { className: 'app-flash', hidden: true });
+  flash.setAttribute('role', 'status');
+  document.body.append(flash);
+  $('#collect-take').addEventListener('click', () => appTake('', false, false));
+  $('#collect-clear').addEventListener('click', () => { collected = []; renderCollect(); input.focus(); });
+
+  // Holding ⌘ / Strg shows the numbers of the quick keys.
+  const numbers = on => {
+    $$('[data-n]').forEach(el => el.removeAttribute('data-n'));
+    if (on) quickItems().forEach((el, i) => { el.dataset.n = i + 1; });
+    document.documentElement.classList.toggle('show-n', on);
+  };
+  document.addEventListener('keydown', e => { if (e.key === (SYSTEM === 'mac' ? 'Meta' : 'Control')) numbers(true); });
+  document.addEventListener('keyup', e => { if (e.key === (SYSTEM === 'mac' ? 'Meta' : 'Control')) numbers(false); });
+  window.addEventListener('blur', () => numbers(false));
+
+  // Settings: shortcut (preset or own), emoji skin tone, tray icon, start at login, backup.
+  const shortcutNote = $('#set-shortcut-note');
+  async function openSettings() {
+    setFavEditing(false);
+    clearSearch();
+    showPanel('settings');
+    $('#set-tone').innerHTML = toneControl();
+    const s = await appCall('settings');
+    if (!s) return;
+    const select = $('#set-shortcut');
+    select.innerHTML = s.presets.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('') +
+      (s.shortcut?.id === 'custom' ? `<option value="custom">${esc(s.shortcut.label)} (eigene)</option>` : '');
+    select.value = s.shortcut?.id || '';
+    shortcutNote.textContent = s.shortcut ? '' : 'Keine Kombination aktiv: alle sind belegt.';
+    $('#set-icon').value = s.icon;
+    $('#set-icon-label').textContent = s.system === 'mac' ? 'Symbol in der Menüleiste' : 'Symbol im Infobereich';
+    $('#set-autostart').checked = s.autostart;
+    select.focus();
+  }
+  const setShortcut = args => appCall('set_shortcut', args).then(
+    label => { shortcutNote.textContent = `Aktiv: ${label}`; return true; },
+    error => { shortcutNote.textContent = String(error); return false; });
+  $('#set-shortcut').addEventListener('change', e => { if (e.target.value !== 'custom') setShortcut({ id: e.target.value }).then(openSettings); });
+  $('#set-icon').addEventListener('change', e => appCall('set_icon', { style: e.target.value }));
+  $('#set-autostart').addEventListener('change', e => appCall('set_autostart', { on: e.target.checked }).then(on => { e.target.checked = on; }));
+  $('#settings-open').addEventListener('click', openSettings);
+  $('#settings-done').addEventListener('click', () => showPanel(null));
+
+  // Recording an own combination: the next key with ⌃, ⌥ or ⌘ (Strg, Alt or Win).
+  // The Mac registers a key by its position (e.code), Windows and Linux by what it types (keyCode).
+  let recording = false;
+  const record = $('#set-record');
+  function stopRecording() {
+    recording = false;
+    record.textContent = 'Eigene aufnehmen';
+    appCall('pause_shortcut', { paused: false });
+  }
+  record.addEventListener('click', () => {
+    if (recording) { stopRecording(); return; }
+    recording = true;
+    record.textContent = 'Abbrechen';
+    shortcutNote.textContent = `Jetzt die Kombination drücken, mit ${SYSTEM === 'mac' ? '⌃, ⌥ oder ⌘' : 'Strg, Alt oder Win'}. esc bricht ab.`;
+    appCall('pause_shortcut', { paused: true });
+  });
+  function keyOf(e) {
+    if (SYSTEM === 'mac') {
+      let m = /^Key([A-Z])$/.exec(e.code);
+      // The label is what the key types; with ⌥ it types a special character, then the
+      // German layout names it (Y and Z are swapped against the US position).
+      if (m) return [e.code, /^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : ({ Y: 'Z', Z: 'Y' })[m[1]] || m[1]];
+      if ((m = /^Digit(\d)$/.exec(e.code))) return [e.code, m[1]];
+    } else {
+      const k = e.keyCode;
+      if (k >= 65 && k <= 90) return ['Key' + String.fromCharCode(k), String.fromCharCode(k)];
+      if (k >= 48 && k <= 57) return ['Digit' + (k - 48), String(k - 48)];
+    }
+    if (/^F([1-9]|1[0-2])$/.test(e.code)) return [e.code, e.code];
+    return { Space: ['Space', SYSTEM === 'mac' ? 'Leertaste' : 'Leertaste'], Period: ['Period', '.'], Comma: ['Comma', ','] }[e.code] || null;
+  }
+  // On the window, so it comes before the app's own key handling (Escape, arrows).
+  window.addEventListener('keydown', e => {
+    if (!recording) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape') { stopRecording(); shortcutNote.textContent = ''; return; }
+    if (/^(Control|Alt|Shift|Meta|AltGraph|CapsLock)$/.test(e.key)) return;
+    if (!e.ctrlKey && !e.altKey && !e.metaKey) { shortcutNote.textContent = `Bitte mit ${SYSTEM === 'mac' ? '⌃, ⌥ oder ⌘' : 'Strg, Alt oder Win'} drücken.`; return; }
+    const key = keyOf(e);
+    if (!key) { shortcutNote.textContent = 'Diese Taste geht nicht. Buchstaben, Ziffern, F1–F12, Leertaste, Punkt und Komma gehen.'; return; }
+    const mods = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Super'].filter(Boolean);
+    const label = SYSTEM === 'mac'
+      ? [e.ctrlKey && '⌃', e.altKey && '⌥', e.shiftKey && '⇧', e.metaKey && '⌘'].filter(Boolean).join('') + key[1]
+      : [e.ctrlKey && 'Strg', e.altKey && 'Alt', e.shiftKey && 'Umschalt', e.metaKey && 'Win', key[1]].filter(Boolean).join('+');
+    recording = false;
+    record.textContent = 'Eigene aufnehmen';
+    // set_shortcut registers the new one, or the previous one again.
+    setShortcut({ id: 'custom', accel: [...mods, key[0]].join('+'), label }).then(ok => {
+      const note = shortcutNote.textContent;
+      openSettings().then(() => { shortcutNote.textContent = note; });
+      if (!ok) appCall('pause_shortcut', { paused: false });
+    });
+  }, true);
+
+  // Short guide: on the first start, and from the settings.
+  let welcomePending = false;
+  async function openWelcome() {
+    const s = await appCall('settings');
+    $$('[data-key-open]').forEach(el => { el.textContent = s?.shortcut?.label || '–'; });
+    $$('[data-key-mod]').forEach(el => { el.textContent = MOD; });
+    $$('[data-tray-place]').forEach(el => { el.textContent = s?.system === 'mac' ? 'in der Menüleiste' : 'im Infobereich'; });
+    showPanel('welcome');
+    $('#welcome-done').focus();
+  }
+  $('#welcome-open').addEventListener('click', openWelcome);
+  $('#welcome-done').addEventListener('click', () => { welcomePending = false; showPanel(null); });
+  appCall('first_run').then(first => { if (first) { welcomePending = true; openWelcome(); } });
+
   describe();
   input.focus();
 }
@@ -1449,9 +1678,6 @@ $('#snippet-list').addEventListener('input', e => {
   store.set('zeichenSnippets', list);
 });
 function openSnippetEditor(open) {
-  const editor = $('#snippet-editor');
-  editor.hidden = !open;
-  document.documentElement.classList.toggle('snip-editing', open);
-  if (open) { clearSearch(); renderSnippetEditor(); $('#snippet-list [data-snip-field]')?.focus(); }
-  else input.focus();
+  showPanel(open ? 'snippet-editor' : null);
+  if (open) { setFavEditing(false); clearSearch(); renderSnippetEditor(); $('#snippet-list [data-snip-field]')?.focus(); }
 }

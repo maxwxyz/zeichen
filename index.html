@@ -11,7 +11,7 @@
 try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.getItem('docsTheme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1d1f'/%3E%3Ctext x='16' y='24' font-size='22' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3E%E2%80%9E%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="webfonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="zeichen.css?v=618ddebb94">
+<link rel="stylesheet" href="zeichen.css?v=dc4b7d7fab">
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
@@ -79,6 +79,7 @@ try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.ge
 <noscript><p class="note">Die Schreibregeln kannst du direkt lesen. Für Suche, Kopieren und Werkzeuge aktiviere JavaScript.</p></noscript>
 <div class="hidden-label" id="search-status" role="status"></div>
 <div class="app-only notice page-notice" id="perm-banner" hidden><b>Einfügen braucht eine Freigabe.</b> Erlaube „Zeichen“ unter Datenschutz &amp; Sicherheit → Bedienungshilfen. Bis dahin wird nur kopiert. <button type="button" class="pill" id="perm-open">Einstellungen öffnen</button></div>
+<div class="app-only collect" id="collect" hidden><span class="collect-label">Gesammelt</span><b id="collect-text"></b><button type="button" class="pill" id="collect-take">Einfügen</button><button type="button" class="pill" id="collect-clear">Leeren</button></div>
 <section class="block" id="results" aria-labelledby="results-heading">
   <h2 id="results-heading" class="hidden-label">Suchergebnisse</h2>
   <label class="rule-filter"><input type="checkbox" id="rules-only"> Nur Regeln anzeigen</label>
@@ -87,9 +88,10 @@ try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.ge
 </section>
 
 <section class="block" id="favoriten">
+  <div class="app-only" id="lately-block" hidden><h3>Zuletzt</h3><div class="chips" id="lately"></div></div>
   <h2>Favoriten</h2>
   <p class="lead">Ein Klick kopiert das Zeichen, die Detailleiste zeigt seine Codes. Rechtsklick oder ⌘D bzw. Strg+D setzt oder entfernt einen Favoriten, ebenso ☆ in der Detailleiste.</p>
-  <div class="app-only app-tools"><button type="button" class="pill" id="fav-edit">Favoriten bearbeiten</button><button type="button" class="pill" id="fav-undo" hidden>Rückgängig</button><button type="button" class="pill" id="snip-edit">Textbausteine</button><span class="note" id="fav-hint">Rechtsklick oder ⌘D bzw. Strg+D auf ein Zeichen setzt einen Favoriten.</span></div>
+  <div class="app-only app-tools"><button type="button" class="pill" id="fav-edit">Favoriten bearbeiten</button><button type="button" class="pill" id="fav-undo" hidden>Rückgängig</button><button type="button" class="pill" id="snip-edit">Textbausteine</button><button type="button" class="pill" id="settings-open">Einstellungen</button><span class="note" id="fav-hint">Rechtsklick oder ⌘D bzw. Strg+D auf ein Zeichen setzt einen Favoriten.</span></div>
   <div class="tiles" id="favtiles"></div>
   <div class="app-only" id="frequent-block"><h3>Häufig</h3><div class="chips" id="frequent"></div></div>
   <div class="app-only" id="snippet-editor" hidden>
@@ -98,7 +100,39 @@ try { var t = JSON.parse(localStorage.getItem('zeichenTheme') || localStorage.ge
     <div id="snippet-list"></div>
     <div class="app-tools"><button type="button" class="pill" id="snip-add">Neuer Textbaustein</button><button type="button" class="pill" id="snip-done">Fertig</button></div>
   </div>
-  <div class="toolbar"><button type="button" class="pill" id="fav-export" title="Favoriten als Liste für zeichen.js kopieren">Liste kopieren</button><button type="button" class="pill" id="fav-reset">Zurücksetzen</button></div>
+  <div class="app-only panel" id="settings" hidden>
+    <h3>Einstellungen</h3>
+    <div class="set-row">
+      <label for="set-shortcut">Fenster öffnen mit</label>
+      <div class="set-control"><select id="set-shortcut"></select><button type="button" class="pill" id="set-record">Eigene aufnehmen</button></div>
+      <p class="note" id="set-shortcut-note" aria-live="polite"></p>
+    </div>
+    <div class="set-row"><span class="set-label">Emoji</span><div class="set-control" id="set-tone"></div></div>
+    <div class="set-row">
+      <label for="set-icon" id="set-icon-label">Symbol in der Menüleiste</label>
+      <div class="set-control"><select id="set-icon"><option value="outline">Kontur</option><option value="color">Farbig</option></select></div>
+    </div>
+    <div class="set-row"><label class="check"><input type="checkbox" id="set-autostart"> Beim Anmelden starten</label></div>
+    <div class="set-row">
+      <span class="set-label">Favoriten und Textbausteine</span>
+      <div class="set-control"><button type="button" class="pill" data-export>Sichern</button><button type="button" class="pill" data-import>Laden</button></div>
+      <p class="note" id="set-data-note" aria-live="polite">Sichern legt eine Datei in den Download-Ordner. Laden ergänzt, was noch fehlt; nichts wird überschrieben.</p>
+    </div>
+    <div class="app-tools"><button type="button" class="pill" id="welcome-open">Kurzanleitung</button><button type="button" class="pill" id="settings-done">Fertig</button></div>
+  </div>
+  <div class="app-only panel" id="welcome" hidden>
+    <h3>So funktioniert Zeichen</h3>
+    <ul class="steps">
+      <li><kbd data-key-open>⌃⌥Z</kbd> öffnet dieses Fenster an der Schreibmarke, in jeder App.</li>
+      <li>Suchen, mit den Pfeiltasten wählen, <kbd>↵</kbd> fügt ein.</li>
+      <li><kbd><span data-key-mod>⌘</span>1</kbd> bis <kbd><span data-key-mod>⌘</span>9</kbd> nimmt direkt einen der ersten neun Treffer oder Favoriten. Gedrückt gehalten zeigt <kbd data-key-mod>⌘</kbd> die Nummern.</li>
+      <li><kbd>⇧↵</kbd> oder Umschalt-Klick sammelt mehrere Zeichen; <kbd>↵</kbd> fügt alle zusammen ein.</li>
+      <li>Rechtsklick oder <kbd><span data-key-mod>⌘</span>D</kbd> setzt einen Favoriten.</li>
+      <li>Einstellungen und Textbausteine öffnet auch das Symbol <span data-tray-place>in der Menüleiste</span>.</li>
+    </ul>
+    <div class="app-tools"><button type="button" class="pill" id="welcome-done">Los geht’s</button></div>
+  </div>
+  <div class="toolbar"><button type="button" class="pill" data-export title="Favoriten und Textbausteine als Datei sichern">Sichern</button><button type="button" class="pill" data-import title="Gesicherte Favoriten und Textbausteine ergänzen">Laden</button><input type="file" id="import-file" accept=".json,application/json" hidden><button type="button" class="pill" id="fav-export" title="Favoriten als Liste für zeichen.js kopieren">Liste kopieren</button><button type="button" class="pill" id="fav-reset">Zurücksetzen</button></div>
 </section>
 
 <!-- ===================== ZEICHEN ===================== -->
@@ -642,7 +676,7 @@ Weber, C. (2021). <i>Titel des Buches</i>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="keys.js?v=4030c6cfdf"></script>
-<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=16a8ee56df"></script>
+<script data-index="search-data.js?v=3a126ae6c9" src="zeichen.js?v=19e1bd7d88"></script>
 <script src="tools.js?v=e23adefb1c"></script>
 </body>
 </html>

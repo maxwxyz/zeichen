@@ -6,6 +6,7 @@
 
 mod platform;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::thread::sleep;
 use std::time::Duration;
@@ -15,7 +16,7 @@ use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::image::Image;
 use tauri::{AppHandle, Emitter, LogicalPosition, Manager, PhysicalPosition, Theme, WebviewWindow, WindowEvent, Wry};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 /// The shortcuts to choose from: id, key on macOS, key on Windows/Linux, label.
 /// macOS registers a key by its position on a US keyboard, Windows and Linux by
@@ -107,8 +108,13 @@ struct Clipboard(Mutex<Option<arboard::Clipboard>>);
 struct Items {
     open: MenuItem<Wry>,
     shortcuts: Vec<CheckMenuItem<Wry>>,
+    custom: CheckMenuItem<Wry>,
     icon_styles: Vec<CheckMenuItem<Wry>>,
+    autostart: CheckMenuItem<Wry>,
 }
+/// Set while the page shows a file dialog: losing the focus to it must not hide the window.
+#[derive(Default)]
+struct KeepOpen(AtomicBool);
 
 /// Switches the tray icon style, ticks it in the menu and keeps it.
 fn use_icon_style(app: &AppHandle, style: &str) {
@@ -127,28 +133,81 @@ fn shortcut_label(id: &str) -> String {
     format!("{MODIFIER_LABEL}{key}")
 }
 
+/// A shortcut to open the window: one of SHORTCUTS, or "custom" with an
+/// accelerator such as "Control+Shift+KeyK" and the label the page made for it.
+#[derive(Clone)]
+struct Chosen {
+    id: String,
+    accel: String,
+    label: String,
+}
 
-/// Registers the shortcut with the given id, falls back to Z if the system or
-/// another app already uses it, and updates the menu. Returns the id in use.
-fn use_shortcut(app: &AppHandle, id: &str) -> String {
+/// The shortcut in use; None when none could be registered.
+#[derive(Default)]
+struct Current(Mutex<Option<Chosen>>);
+
+fn preset(id: &str) -> Option<Chosen> {
+    SHORTCUTS.iter().find(|s| s.0 == id).map(|s| Chosen {
+        id: s.0.to_string(),
+        accel: format!("Control+Alt+{}", if cfg!(target_os = "macos") { s.1 } else { s.2 }),
+        label: shortcut_label(s.0),
+    })
+}
+
+/// An own combination needs ⌃, ⌥ or ⌘ (Ctrl, Alt or Win): Shift alone would
+/// take a character away from typing.
+fn custom(accel: &str, label: &str) -> Option<Chosen> {
+    let shortcut: Shortcut = accel.parse().ok()?;
+    let label: String = label.trim().chars().take(40).collect();
+    shortcut.mods.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SUPER).then(|| Chosen {
+        id: "custom".into(),
+        accel: accel.to_string(),
+        label: if label.is_empty() { accel.to_string() } else { label },
+    })
+}
+
+/// Kept in tastenkombination.txt: the preset id, or "custom", accelerator and label on one line, tab-separated.
+fn saved_shortcut(app: &AppHandle) -> Option<Chosen> {
+    let value = read_setting(app, "tastenkombination.txt")?;
+    match value.strip_prefix("custom\t").and_then(|rest| rest.split_once('\t')) {
+        Some((accel, label)) => custom(accel, label),
+        None => preset(&value),
+    }
+}
+
+/// Registers the given shortcut. If the system or another app already uses it,
+/// the previous one stays, or Z when there was none, and the answer says so.
+fn use_shortcut(app: &AppHandle, next: Chosen) -> Result<String, String> {
     let shortcuts = app.global_shortcut();
     let _ = shortcuts.unregister_all();
-    let register = |id: &str| {
-        SHORTCUTS.iter().find(|s| s.0 == id).is_some_and(|s| {
-            let key = if cfg!(target_os = "macos") { s.1 } else { s.2 };
-            shortcuts.register(format!("Control+Alt+{key}").as_str()).is_ok()
-        })
-    };
-    let active = if register(id) { id.to_string() } else if register("z") { "z".to_string() } else { String::new() };
-    if let Some(items) = app.try_state::<Items>() {
-        let label = if active.is_empty() { "nicht verfügbar".to_string() } else { shortcut_label(&active) };
-        let _ = items.open.set_text(format!("Zeichen öffnen ({label})"));
-        for (item, s) in items.shortcuts.iter().zip(SHORTCUTS) {
-            let _ = item.set_checked(s.0 == active);
-        }
+    let register = |c: &Chosen| shortcuts.register(c.accel.as_str()).is_ok();
+    if register(&next) {
+        set_current(app, Some(next.clone()));
+        return Ok(next.label);
     }
-    write_setting(app, "tastenkombination.txt", &active);
-    active
+    let previous = app.state::<Current>().0.lock().unwrap().clone();
+    let fallback = previous.filter(|c| c.accel != next.accel && register(c)).or_else(|| preset("z").filter(|z| register(z)));
+    set_current(app, fallback);
+    Err(format!("{} ist schon belegt, vom System oder einer anderen App.", next.label))
+}
+
+/// Keeps the shortcut in use, shows it in the menu and saves it.
+fn set_current(app: &AppHandle, chosen: Option<Chosen>) {
+    if let Some(items) = app.try_state::<Items>() {
+        let label = chosen.as_ref().map_or("nicht verfügbar".to_string(), |c| c.label.clone());
+        let _ = items.open.set_text(format!("Zeichen öffnen ({label})"));
+        let id = chosen.as_ref().map_or("", |c| c.id.as_str());
+        for (item, s) in items.shortcuts.iter().zip(SHORTCUTS) {
+            let _ = item.set_checked(s.0 == id);
+        }
+        let _ = items.custom.set_checked(id == "custom");
+        let _ = items.custom.set_text(if id == "custom" { format!("Eigene: {label}") } else { "Eigene …".to_string() });
+    }
+    if let Some(c) = &chosen {
+        let value = if c.id == "custom" { format!("custom\t{}\t{}", c.accel, c.label) } else { c.id.clone() };
+        write_setting(app, "tastenkombination.txt", &value);
+    }
+    *app.state::<Current>().0.lock().unwrap() = chosen;
 }
 
 fn window(app: &AppHandle) -> WebviewWindow {
@@ -215,6 +274,14 @@ fn place(app: &AppHandle, win: &WebviewWindow, anchor: Option<platform::Anchor>)
     } else {
         let _ = win.set_position(PhysicalPosition::new((left * scale).round(), (top * scale).round()));
     }
+}
+
+/// Opens the window from the menu (if it is closed) with one of its panels.
+fn show_panel(app: &AppHandle, event: &str) {
+    if !window(app).is_visible().unwrap_or(false) {
+        open(app, false);
+    }
+    let _ = window(app).emit(event, ());
 }
 
 /// Hides the window and gives the focus back to the app that was active.
@@ -370,6 +437,89 @@ fn open_permission() {
     platform::open_permission_settings();
 }
 
+/// Everything the settings panel shows.
+#[tauri::command]
+fn settings(app: AppHandle) -> serde_json::Value {
+    let current = app.state::<Current>().0.lock().unwrap().clone();
+    let presets: Vec<_> = SHORTCUTS.iter().map(|s| serde_json::json!({ "id": s.0, "label": shortcut_label(s.0) })).collect();
+    serde_json::json!({
+        "shortcut": current.map(|c| serde_json::json!({ "id": c.id, "label": c.label })),
+        "presets": presets,
+        "icon": if read_setting(&app, "symbol.txt").as_deref() == Some("color") { "color" } else { "outline" },
+        "autostart": app.autolaunch().is_enabled().unwrap_or(false),
+        "system": if cfg!(target_os = "macos") { "mac" } else if cfg!(windows) { "windows" } else { "linux" },
+    })
+}
+
+/// Switches to a preset or an own combination; the answer is its label or why it failed.
+#[tauri::command]
+fn set_shortcut(app: AppHandle, id: String, accel: Option<String>, label: Option<String>) -> Result<String, String> {
+    let next = if id == "custom" {
+        custom(accel.as_deref().unwrap_or_default(), label.as_deref().unwrap_or_default())
+            .ok_or_else(|| "Die Kombination braucht ⌃, ⌥ oder ⌘ bzw. Strg, Alt oder Win.".to_string())?
+    } else {
+        preset(&id).ok_or_else(|| "Unbekannte Tastenkombination.".to_string())?
+    };
+    use_shortcut(&app, next)
+}
+
+/// While the page records a new combination the current one must not fire.
+#[tauri::command]
+fn pause_shortcut(app: AppHandle, paused: bool) {
+    let shortcuts = app.global_shortcut();
+    let _ = shortcuts.unregister_all();
+    if !paused {
+        if let Some(c) = app.state::<Current>().0.lock().unwrap().as_ref() {
+            let _ = shortcuts.register(c.accel.as_str());
+        }
+    }
+}
+
+#[tauri::command]
+fn set_icon(app: AppHandle, style: String) {
+    use_icon_style(&app, &style);
+}
+
+/// Turns starting at login on or off; the answer is the state afterwards.
+#[tauri::command]
+fn set_autostart(app: AppHandle, on: bool) -> bool {
+    let manager = app.autolaunch();
+    let _ = if on { manager.enable() } else { manager.disable() };
+    let now = manager.is_enabled().unwrap_or(false);
+    if let Some(items) = app.try_state::<Items>() {
+        let _ = items.autostart.set_checked(now);
+    }
+    now
+}
+
+/// Saves favourites and snippets as a file in Downloads; the answer is its path.
+#[tauri::command]
+fn export_data(app: AppHandle, name: String, json: String) -> Result<String, String> {
+    let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c)).collect();
+    if !name.ends_with(".json") || name.starts_with('.') {
+        return Err("Ungültiger Dateiname.".into());
+    }
+    let dir = app.path().download_dir().map_err(|_| "Kein Download-Ordner gefunden.".to_string())?;
+    let file = dir.join(&name);
+    std::fs::write(&file, json).map_err(|e| format!("Speichern nicht möglich: {e}"))?;
+    Ok(file.display().to_string())
+}
+
+#[tauri::command]
+fn keep_open(app: AppHandle, on: bool) {
+    app.state::<KeepOpen>().0.store(on, Ordering::Relaxed);
+}
+
+/// True once, on the first start: the page then shows the short guide.
+#[tauri::command]
+fn first_run(app: AppHandle) -> bool {
+    let first = read_setting(&app, "willkommen.txt").is_none();
+    if first {
+        write_setting(&app, "willkommen.txt", "1");
+    }
+    first
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
@@ -383,8 +533,13 @@ fn main() {
                 .build(),
         )
         .manage(Target::default())
+        .manage(Current::default())
+        .manage(KeepOpen::default())
         .manage(Clipboard(Mutex::new(arboard::Clipboard::new().ok())))
-        .invoke_handler(tauri::generate_handler![pick, hide, permission, open_permission, text_scale])
+        .invoke_handler(tauri::generate_handler![
+            pick, hide, permission, open_permission, text_scale, settings, set_shortcut, pause_shortcut,
+            set_icon, set_autostart, export_data, keep_open, first_run
+        ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -392,13 +547,16 @@ fn main() {
 
             let open_item = MenuItem::with_id(app, "open", "Zeichen öffnen", true, None::<&str>)?;
             let snippets_item = MenuItem::with_id(app, "snippets", "Textbausteine bearbeiten …", true, None::<&str>)?;
+            let settings_item = MenuItem::with_id(app, "settings", "Einstellungen …", true, None::<&str>)?;
             let autostart = app.autolaunch().is_enabled().unwrap_or(false);
             let autostart_item = CheckMenuItem::with_id(app, "autostart", "Beim Anmelden starten", true, autostart, None::<&str>)?;
             let shortcut_items = SHORTCUTS
                 .iter()
                 .map(|s| CheckMenuItem::with_id(app, format!("shortcut:{}", s.0), shortcut_label(s.0), true, false, None::<&str>))
                 .collect::<Result<Vec<_>, _>>()?;
-            let shortcut_refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> = shortcut_items.iter().map(|i| i as _).collect();
+            let custom_item = CheckMenuItem::with_id(app, "shortcut-custom", "Eigene …", true, false, None::<&str>)?;
+            let mut shortcut_refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> = shortcut_items.iter().map(|i| i as _).collect();
+            shortcut_refs.push(&custom_item);
             let shortcut_menu = Submenu::with_items(app, "Tastenkombination", true, &shortcut_refs)?;
             let icon_items = ICON_STYLES
                 .iter()
@@ -419,6 +577,7 @@ fn main() {
             let menu = Menu::with_items(app, &[
                 &open_item,
                 &snippets_item,
+                &settings_item,
                 &PredefinedMenuItem::separator(app)?,
                 &shortcut_menu,
                 &icon_menu,
@@ -429,8 +588,9 @@ fn main() {
                 &PredefinedMenuItem::separator(app)?,
                 &quit_item,
             ])?;
-            app.manage(Items { open: open_item, shortcuts: shortcut_items, icon_styles: icon_items });
-            use_shortcut(app.handle(), &read_setting(app.handle(), "tastenkombination.txt").unwrap_or_else(|| "z".into()));
+            app.manage(Items { open: open_item, shortcuts: shortcut_items, custom: custom_item, icon_styles: icon_items, autostart: autostart_item });
+            let chosen = saved_shortcut(app.handle()).or_else(|| preset("z")).expect("Z is a preset");
+            let _ = use_shortcut(app.handle(), chosen);
 
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().expect("icon in tauri.conf.json").clone())
@@ -446,22 +606,23 @@ fn main() {
                 })
                 .on_menu_event(move |app, event| match event.id.as_ref() {
                     "open" => open(app, false),
-                    "snippets" => {
-                        if !window(app).is_visible().unwrap_or(false) {
-                            open(app, false);
-                        }
-                        let _ = window(app).emit("edit-snippets", ());
+                    "snippets" => show_panel(app, "edit-snippets"),
+                    "settings" | "shortcut-custom" => {
+                        show_panel(app, "settings");
+                        // The menu ticks the item itself; the panel decides.
+                        let current = app.state::<Current>().0.lock().unwrap().clone();
+                        set_current(app, current);
                     }
                     "quit" => app.exit(0),
                     "autostart" => {
-                        let manager = app.autolaunch();
-                        let on = !manager.is_enabled().unwrap_or(false);
-                        let _ = if on { manager.enable() } else { manager.disable() };
-                        let _ = autostart_item.set_checked(manager.is_enabled().unwrap_or(false));
+                        let on = !app.autolaunch().is_enabled().unwrap_or(false);
+                        set_autostart(app.clone(), on);
                     }
                     id => {
                         if let Some(id) = id.strip_prefix("shortcut:") {
-                            use_shortcut(app, id);
+                            if let Some(next) = preset(id) {
+                                let _ = use_shortcut(app, next);
+                            }
                         } else if let Some(style) = id.strip_prefix("icon:") {
                             use_icon_style(app, style);
                         } else if let Some((_, _, url)) = id.strip_prefix("library:").and_then(|i| i.parse::<usize>().ok()).and_then(|i| LIBRARIES.get(i)) {
@@ -482,12 +643,22 @@ fn main() {
 
             platform::round_corners(&window(app.handle()));
 
+            // The first start opens the window in the middle of the screen with a short guide.
+            if read_setting(app.handle(), "willkommen.txt").is_none() {
+                let win = window(app.handle());
+                let _ = win.center();
+                let _ = win.show();
+                let _ = win.set_focus();
+            }
+
             // Clicking elsewhere closes the window, like a menu.
             let handle = app.handle().clone();
             window(&handle).on_window_event(move |event| {
                 match event {
                     WindowEvent::Focused(false) => {
-                        let _ = window(&handle).hide();
+                        if !handle.state::<KeepOpen>().0.load(Ordering::Relaxed) {
+                            let _ = window(&handle).hide();
+                        }
                     }
                     WindowEvent::Resized(size) => {
                         let win = window(&handle);
