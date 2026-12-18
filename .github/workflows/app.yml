@@ -103,4 +103,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/zeichen.zip apps/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Zeichen $TAG" --generate-notes
+        # Die Artefakte bringen Unterordner mit (deb/, appimage/): nur die Dateien hochladen.
+        run: |
+          find apps -type f -print0 | xargs -0 gh release create "$TAG" dist/zeichen.zip --repo "$GITHUB_REPOSITORY" --verify-tag --title "Zeichen $TAG" --generate-notes
