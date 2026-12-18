@@ -93,6 +93,12 @@ final class SearchCheck: NSObject, WKNavigationDelegate {
         }
         edit('f-in', 'pow(2,pow(2,3))');
         if (document.querySelectorAll('#f-out .out-value')[1].dataset.copy !== '2^(2³)') throw Error('Verschachtelte Hochzahlen');
+        // Arithmetic in the search: set as a formula, with its result; dates stay text.
+        for (const [term, formula, result] of [['2+2+4', '2 + 2 + 4', '8'], ['3-1+4', '3 − 1 + 4', '6']]) {
+          const got = toolSuggestions(term);
+          if (got[0]?.[1] !== formula || got[1]?.[1] !== result) throw Error('Rechnung ' + term + ' → ' + JSON.stringify(got));
+        }
+        if (toolSuggestions('2026-12-18').length) throw Error('Datum als Rechnung');
         const links = [...document.querySelectorAll('nav a')].map(a => a.hash);
         if (links[1] !== '#leerzeichen' || links.includes('#emoji')) throw Error('Inhaltsverzeichnis');
         return cases.length + ' Zeichensuchen, ' + rules.length + ' Regelsuchen, Navigation, Änderungsliste und Formelausgaben per Dateiöffnung geprüft.';

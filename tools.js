@@ -572,10 +572,63 @@ $('#repl-win').addEventListener('click', () => download('Textersetzungen.ahk',
 // text, text styles. Numbers with units are converted. Single words return nothing.
 // styles: also offer text styles (for text handed over by the app, or longer
 // text without other hits); otherwise a two-word search would get them on top.
+// Plain arithmetic: numbers with + − × ÷ ^ and brackets. A hyphen alone counts only
+// with spaces around it, so dates (2026-12-18) and phone numbers stay text.
+const ARITHMETIC = /^\(*[-−]?\d[\d.,]*\)*(?:\s*[-+−*/×÷⋅^]\s*\(*[-−]?\d[\d.,]*\)*)+$/;
+function isArithmetic(q) {
+  return ARITHMETIC.test(q) && (/[+*×÷⋅^]/.test(q) || /\s[-−]\s/.test(q));
+}
+// Computes such an expression without eval; null when it cannot (division by zero).
+function calculate(q) {
+  const tokens = q.replace(/\s+/g, '').match(/\d[\d.,]*|[-+−*/×÷⋅^()]/g) || [];
+  let i = 0;
+  const peek = () => tokens[i], next = () => tokens[i++];
+  const primary = () => {
+    const t = next();
+    if (t === '(') { const v = sum(); if (next() !== ')') throw Error(); return v; }
+    if (t === '-' || t === '−') return -power();
+    const v = parseNumber(t ?? '');
+    if (!Number.isFinite(v)) throw Error();
+    return v;
+  };
+  const power = () => { const base = primary(); return peek() === '^' ? (next(), base ** power()) : base; };
+  const product = () => {
+    let v = power();
+    while (/^[*×⋅/÷]$/.test(peek() ?? '')) {
+      const op = next(), r = power();
+      if (/[/÷]/.test(op) && r === 0) throw Error();
+      v = /[/÷]/.test(op) ? v / r : v * r;
+    }
+    return v;
+  };
+  const sum = () => {
+    let v = product();
+    while (/^[-+−]$/.test(peek() ?? '')) v = next() === '+' ? v + product() : v - product();
+    return v;
+  };
+  try {
+    const v = sum();
+    return i === tokens.length && Number.isFinite(v) ? v : null;
+  } catch { return null; }
+}
+
 function toolSuggestions(query, styles = false) {
   const q = query.trim();
   if (!q) return [];
   const out = [];
+  // Arithmetic (2+2+4, 3-1+4, 2 × (3 + 4)): set properly, with the result.
+  if (isArithmetic(q)) {
+    const tex = toLatex(q.replace(/[/÷]/g, ' ÷ '));
+    const set = fromLatex(tex, 'text', true);
+    const value = calculate(q);
+    out.push(['Formel', set]);
+    if (value !== null) {
+      const result = formatDe(value, 12);
+      out.push(['Ergebnis', result], ['Formel mit Ergebnis', `${set} = ${result}`]);
+    }
+    out.push(['Formel als LaTeX', tex]);
+    return out;
+  }
   // Conversion: "10 cm in m", "5 in", "20 °C in °F". Plain numbers stay with the code search.
   // Hex code points such as 205f or 200b stay with the character search.
   if (/^[-+−]?[\d.,']*\d\s*[^\d\s.,']/.test(q) && !/[=^*]/.test(q) && !/^[0-9a-f]{4,6}$/i.test(q)) {
