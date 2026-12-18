@@ -1,9 +1,13 @@
 name: App für macOS, Windows und Linux bauen
 
-# Nur von Hand starten (Actions → dieser Workflow → Run workflow): ein Lauf kostet
-# bei privaten Repositorys Freiminuten, macOS zählt zehnfach. Deshalb baut er
-# macOS nur auf Wunsch; die Mac-App lässt sich lokal mit `make app` bauen.
+# Von Hand (Actions → dieser Workflow → Run workflow) baut er Windows und Linux,
+# macOS nur auf Wunsch: ein Lauf kostet bei privaten Repositorys Freiminuten,
+# macOS zählt zehnfach. Die Mac-App lässt sich lokal mit `make app` bauen.
+# Ein Tag wie v1.2.0 baut alle Systeme und die Seite und stellt sie als Release
+# bereit (git tag v1.2.0 && git push origin v1.2.0).
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       macos:
@@ -23,7 +27,7 @@ jobs:
     steps:
       - id: matrix
         env:
-          MACOS: ${{ inputs.macos }}
+          MACOS: ${{ inputs.macos || github.ref_type == 'tag' }}
         run: |
           list='[{"os":"windows-2022","artifact":"zeichen-windows","files":"app/src-tauri/target/release/bundle/nsis/*.exe"},{"os":"ubuntu-24.04","artifact":"zeichen-linux","files":"app/src-tauri/target/release/bundle/deb/*.deb\napp/src-tauri/target/release/bundle/appimage/*.AppImage"}'
           if [ "$MACOS" = "true" ]; then
@@ -53,15 +57,50 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
       - name: Seite für die App übernehmen und App bauen
         shell: bash
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           python scripts/build.py
           python -m scripts.app_web
           cd app
           npm ci
-          npx tauri build
+          # Bei einem Tag trägt die App dessen Versionsnummer (v1.2.0 → 1.2.0).
+          if [ -n "$TAG" ]; then
+            npx tauri build --config "{\"version\":\"${TAG#v}\"}"
+          else
+            npx tauri build
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.files }}
           if-no-files-found: error
-          retention-days: 14
+          # Nur zum Herunterladen nach einem Handlauf; bei einem Tag liegen die
+          # Dateien danach im Release.
+          retention-days: ${{ github.ref_type == 'tag' && 1 || 7 }}
+
+  release:
+    if: ${{ github.ref_type == 'tag' }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version-file: .python-version
+      - name: Upload-Paket der Seite bauen
+        run: make release
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: apps
+          merge-multiple: true
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/zeichen.zip apps/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Zeichen $TAG" --generate-notes

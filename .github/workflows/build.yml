@@ -33,4 +33,5 @@ jobs:
           name: zeichen-upload
           path: dist/zeichen.zip
           if-no-files-found: error
-          retention-days: 14
+          # Läuft bei jedem Push; das Paket braucht es nur kurz.
+          retention-days: 3

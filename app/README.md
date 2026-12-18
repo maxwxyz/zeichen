@@ -76,7 +76,7 @@ make app-dev    # App zum Ausprobieren starten
 make app        # fertiges Paket bauen
 ```
 
-`make app` erzeugt auf dem Mac `app/src-tauri/target/release/bundle/macos/Zeichen.app`; zum Installieren in den Ordner Programme ziehen. Ein DMG-Abbild baut nur der Workflow, weil sein Skript lokal die Erlaubnis bräuchte, den Finder zu steuern. Windows- und Linux-Pakete entstehen auf dem jeweiligen System oder über den Workflow **App für macOS, Windows und Linux bauen** (nur von Hand starten, er kostet Actions-Minuten).
+`make app` erzeugt auf dem Mac `app/src-tauri/target/release/bundle/macos/Zeichen.app`; zum Installieren in den Ordner Programme ziehen. Ein DMG-Abbild baut nur der Workflow, weil sein Skript lokal die Erlaubnis bräuchte, den Finder zu steuern. Windows- und Linux-Pakete entstehen auf dem jeweiligen System oder über den Workflow **App für macOS, Windows und Linux bauen** (von Hand gestartet baut er Windows und Linux, macOS auf Wunsch; die Pakete liegen sieben Tage unter Artifacts). Ein Tag wie `v1.2.0` baut alle drei Systeme und stellt sie mit der Seite als Release bereit.
 
 Die Pakete sind nicht signiert. macOS warnt deshalb beim ersten Öffnen: im Finder per Rechtsklick → Öffnen bestätigen. Windows zeigt einen SmartScreen-Hinweis: „Weitere Informationen“ → „Trotzdem ausführen“.
 
