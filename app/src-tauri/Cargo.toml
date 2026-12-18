@@ -25,4 +25,7 @@ strip = true
 core-foundation = "0.10.1"
 
 [target."cfg(windows)".dependencies]
+# UI Automation: the focused element in browsers, Teams and other apps
+# that draw their own text fields (no Win32 caret).
+uiautomation = { version = "0.26", default-features = false, features = ["pattern"] }
 windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_System_Registry", "Win32_Graphics_Dwm", "Win32_System_DataExchange"] }
