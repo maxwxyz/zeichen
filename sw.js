@@ -1,7 +1,7 @@
 // Only cache resources belonging to this Zeichen release. The build stamps the URLs.
 // The cache holds one complete release: the page is stored only at install, together
 // with the scripts it names, so offline always starts a page whose scripts are there.
-const VERSION = '60e7251636';
+const VERSION = '8e25a1ca8c';
 const PREFIX = 'mw-zeichen-';
 const CACHE = PREFIX + VERSION;
 const FILES = ["./", "zeichen.css?v=88dc717a8f", "keys.js?v=4030c6cfdf", "search-data.js?v=3a126ae6c9", "zeichen.js?v=f14e374bb8", "tools.js?v=d4038ce766", "webfonts/inter-latin.woff2"];

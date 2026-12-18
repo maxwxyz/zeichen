@@ -63,7 +63,7 @@ Tastenlage: Der Mac registriert eine Taste nach ihrer Position, Windows und Linu
 | Fenster an der Einfügemarke | in den meisten Apps; in Browsern und Electron-Apps teils am Mauszeiger | in klassischen Textfeldern (Office, Editor) und einzeiligen Feldern in Browsern und Teams; in großen Textbereichen am Mauszeiger | am Mauszeiger |
 | Direkt einfügen | ja | ja: klassische Textfelder über die Einfügemarke, Browser, Teams, Electron- und moderne Apps über UI Automation; unklare Felder bekommen den Text eingefügt und zusätzlich in die Zwischenablage | nein, nur kopieren |
 
-macOS fragt beim ersten Start nach der Freigabe unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**. Fehlt sie, zeigt das Fenster einen Hinweis mit Knopf zu den Einstellungen, und die App kopiert nur. Weil die App nicht dauerhaft signiert ist, sieht macOS jeden neuen Build als neue App: den alten Eintrag entfernen und neu erlauben.
+macOS fragt beim ersten Start nach der Freigabe unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**. Fehlt sie, zeigt das Fenster einen Hinweis, und die App kopiert nur. Weil die App nur ad hoc signiert ist, bindet macOS die Freigabe an genau einen Build: Nach einem Update steht der Schalter noch auf ein, gilt aber nicht mehr. Der Knopf „Freigabe erneuern“ entfernt dann den alten Eintrag (`tccutil reset Accessibility com.maxwilfinger.zeichen`), macOS fragt neu, und der Schalter muss wieder eingeschaltet werden. Dauerhaft hilft nur eine Signatur mit Developer-ID.
 
 Mindestens macOS 12.3: Die Seite braucht WebKit ab Safari 15.4 (`Object.hasOwn`, `:has()`). Ältere WebKit-Fassungen ohne `light-dark()` bekommen dieselbe Farbpalette über Medienabfragen.
 

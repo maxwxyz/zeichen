@@ -149,8 +149,15 @@ pub fn trusted() -> bool {
     unsafe { AXIsProcessTrusted() }
 }
 
-/// Opens System Settings at Privacy & Security → Accessibility.
+/// Opens System Settings at Privacy & Security → Accessibility. An entry that is
+/// switched on there can still be void: macOS ties it to the exact build of an
+/// unsigned app, so after an update it no longer applies. Without the permission
+/// the entry is removed first and macOS asks again, so a fresh one is added.
 pub fn open_permission_settings() {
+    if !trusted() {
+        let _ = std::process::Command::new("tccutil").args(["reset", "Accessibility", "com.maxwilfinger.zeichen"]).status();
+        request_permissions();
+    }
     let _ = std::process::Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility").spawn();
 }
 
